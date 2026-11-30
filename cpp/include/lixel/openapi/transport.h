@@ -25,13 +25,29 @@ struct TransportOptions {
   std::string password;
   std::string client_id;  // empty: the implementation picks a unique one
 
-  // TLS. The device uses a self-signed certificate. By default the server certificate is
-  // verified, so a connection to a device only succeeds when ca_file holds that certificate;
-  // set verify_server = false to accept any certificate (the connection is then encrypted but
-  // not authenticated, and a man in the middle can read the MQTT username and password, the
-  // OpenAPI Key if one is set, and all the data).
+  // TLS. Only used when use_tls is true. Two checks can be made on the server certificate:
+  //   CA check:   it was issued by a CA in ca_file (empty ca_file: the system store).
+  //   name check: `host` is a DNS or IP entry of its subjectAltName, or, when the subjectAltName
+  //               has no DNS entry, its common name.
+  //
+  //   verify_server  verify_hostname   checks made
+  //   true           true (default)    CA check and name check
+  //   true           false             CA check only. ca_file must be set, otherwise Connect
+  //                                    returns Errc::InvalidArgument: with the system store, any
+  //                                    certificate from a public CA would be accepted. For the
+  //                                    same reason ca_file must not be a bundle of public CAs.
+  //   false          (ignored)         none. The connection is encrypted but not authenticated:
+  //                                    a man in the middle can read the MQTT username and
+  //                                    password, the OpenAPI Key if one is set, and all the data.
+  //
+  // ca_file must hold the CA certificate that issued the device certificate. A K2 certificate
+  // (CN=server) is issued by a CA (CN=ca) and does not work as ca_file itself. It has no
+  // subjectAltName, so the name check fails for every IP address: use verify_hostname = false.
+  // Every K2 has the same certificate and private key, so a peer that passes the CA check is
+  // known to hold that key, not to be a particular K2.
   bool verify_server = true;
-  std::string ca_file;  // PEM file with the trusted certificate(s); empty: system store
+  bool verify_hostname = true;
+  std::string ca_file;  // PEM file with the trusted CA certificate(s); empty: system store
 
   std::chrono::milliseconds connect_timeout{10000};
   std::chrono::milliseconds keep_alive{60000};
@@ -58,7 +74,8 @@ class ITransport {
   virtual void SetListener(ITransportListener* listener) = 0;
 
   // Blocks until connected, refused, or options.connect_timeout has passed.
-  // Errc::ConnectFailed, Errc::ConnectTimeout on failure.
+  // Errc::ConnectFailed, Errc::ConnectTimeout on failure; Errc::InvalidArgument, without any
+  // connection attempt, when the options are contradictory (see TransportOptions).
   virtual Result Connect(const TransportOptions& options) = 0;
 
   // Closes the connection. Safe to call when not connected. After it returns no more

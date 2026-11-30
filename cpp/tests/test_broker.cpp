@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <future>
 #include <memory>
 #include <string>
@@ -52,6 +53,15 @@ ClientOptions Tls() {
   o.transport.ca_file = Env("LIXEL_TEST_CA_FILE");
   o.transport.connect_timeout = milliseconds(3000);
   o.request_timeout = milliseconds(2000);
+  return o;
+}
+
+// The listener with a K2-like certificate: issued by the CA in LIXEL_TEST_K2_CA_FILE, names no
+// address. Trusts that CA; the name check is left at its default (on).
+ClientOptions K2() {
+  ClientOptions o = Tls();
+  o.transport.port = static_cast<std::uint16_t>(std::stoi(Env("LIXEL_TEST_K2_PORT")));
+  o.transport.ca_file = Env("LIXEL_TEST_K2_CA_FILE");
   return o;
 }
 
@@ -259,6 +269,104 @@ TEST(Broker, TlsAcceptsTheUntrustedCertificateWhenVerificationIsSwitchedOff) {
   ClientOptions o = Tls();
   o.transport.ca_file.clear();
   o.transport.verify_server = false;
+  Client c(o);
+  Result r = c.Connect();
+  EXPECT_TRUE(r.ok()) << ErrcName(r.code) << ": " << r.desc;
+}
+
+// ---- CA check without the name check (TransportOptions::verify_hostname) ----
+
+TEST(Broker, TlsK2CertificateIsRefusedWithBothChecks) {
+  REQUIRE_BROKER();
+  Client c(K2());  // the right CA, but the certificate does not name 127.0.0.1
+  Result r = c.Connect();
+  EXPECT_EQ(r.code, Errc::ConnectFailed) << r.desc;
+  EXPECT_FALSE(c.IsConnected());
+}
+
+TEST(Broker, TlsK2CertificateIsAcceptedWithTheCaCheckOnly) {
+  REQUIRE_BROKER();
+  ClientOptions o = K2();
+  o.transport.verify_hostname = false;
+  Client c(o);
+  Result r = c.Connect();
+  ASSERT_TRUE(r.ok()) << ErrcName(r.code) << ": " << r.desc;
+  EXPECT_TRUE(c.IsConnected());
+  // The connection carries traffic, not only the handshake.
+  std::atomic<int> got{0};
+  ASSERT_TRUE(c.Subscribe("lixel/test/k2", [&](const std::string&, const std::string& p) {
+                 if (p == "ping") ++got;
+               }).ok());
+  ASSERT_TRUE(c.PublishRaw("lixel/test/k2", "ping").ok());
+  EXPECT_TRUE(WaitFor([&] { return got.load() == 1; }));
+}
+
+TEST(Broker, TlsCaCheckOnlyRefusesACertificateFromAnotherCa) {
+  REQUIRE_BROKER();
+  ClientOptions o = K2();
+  o.transport.verify_hostname = false;
+  o.transport.ca_file = Env("LIXEL_TEST_OTHER_CA_FILE");  // also named "ca", another key
+  Client c(o);
+  Result r = c.Connect();
+  EXPECT_EQ(r.code, Errc::ConnectFailed) << "the CA check must still be made: " << r.desc;
+  EXPECT_FALSE(c.IsConnected());
+}
+
+TEST(Broker, TlsCaCheckOnlyRefusesTheSelfSignedListenerWithTheK2Ca) {
+  REQUIRE_BROKER();
+  ClientOptions o = Tls();  // a self-signed certificate, not issued by the K2 CA
+  o.transport.verify_hostname = false;
+  o.transport.ca_file = Env("LIXEL_TEST_K2_CA_FILE");
+  Client c(o);
+  EXPECT_EQ(c.Connect().code, Errc::ConnectFailed);
+}
+
+TEST(Broker, TlsTheDeviceCertificateDoesNotWorkAsCaFile) {
+  REQUIRE_BROKER();
+  ClientOptions o = K2();
+  o.transport.verify_hostname = false;
+  // The server certificate next to the CA certificate (k2server.crt next to k2ca.crt).
+  std::string server = Env("LIXEL_TEST_K2_CA_FILE");
+  const std::size_t at = server.rfind("k2ca.crt");
+  ASSERT_NE(at, std::string::npos) << "unexpected LIXEL_TEST_K2_CA_FILE: " << server;
+  server.replace(at, 8, "k2server.crt");
+  ASSERT_TRUE(std::ifstream(server).good()) << "missing " << server;
+  o.transport.ca_file = server;
+  Client c(o);
+  EXPECT_EQ(c.Connect().code, Errc::ConnectFailed)
+      << "only the CA certificate can be the trust anchor, as transport.h says";
+}
+
+TEST(Broker, TlsCaCheckOnlyNeedsACaFile) {
+  REQUIRE_BROKER();
+  ClientOptions o = K2();
+  o.transport.verify_hostname = false;
+  o.transport.ca_file.clear();  // would fall back to the system store
+  Client c(o);
+  Result r = c.Connect();
+  EXPECT_EQ(r.code, Errc::InvalidArgument) << r.desc;
+  EXPECT_FALSE(c.IsConnected());
+  // The same options with ca_file set do connect, so it was the missing ca_file that was refused.
+  o.transport.ca_file = Env("LIXEL_TEST_K2_CA_FILE");
+  Client fixed(o);
+  EXPECT_TRUE(fixed.Connect().ok());
+}
+
+TEST(Broker, TlsVerifyHostnameIsIgnoredWhenVerificationIsOff) {
+  REQUIRE_BROKER();
+  ClientOptions o = K2();
+  o.transport.verify_server = false;
+  o.transport.verify_hostname = false;
+  o.transport.ca_file.clear();  // no InvalidArgument: there is no CA check to protect
+  Client c(o);
+  Result r = c.Connect();
+  EXPECT_TRUE(r.ok()) << ErrcName(r.code) << ": " << r.desc;
+}
+
+TEST(Broker, VerifyHostnameIsIgnoredWithoutTls) {
+  REQUIRE_BROKER();
+  ClientOptions o = Plain();
+  o.transport.verify_hostname = false;  // ca_file is empty; plain MQTT has no certificate
   Client c(o);
   Result r = c.Connect();
   EXPECT_TRUE(r.ok()) << ErrcName(r.code) << ": " << r.desc;

@@ -1,6 +1,6 @@
 // Helpers shared by the command line examples: option parsing, connecting, printing, Ctrl-C.
-// The options are the same as in python/example/usage/_common.py, plus --ca-file and --insecure
-// for TLS (see below).
+// The options are the same as in python/example/usage/_common.py, plus --ca-file,
+// --no-verify-hostname and --insecure for TLS (see below).
 #pragma once
 #include <google/protobuf/message.h>
 
@@ -14,7 +14,10 @@ namespace lixel_examples {
 
 // A small command line parser: --name value, --name=value, flags, and lists.
 // Every example starts with the connection options (--host --port --tls --username --password
-// --key --timeout --ca-file --insecure) and adds its own.
+// --key --timeout --ca-file --no-verify-hostname --insecure) and adds its own.
+// Options that would be ignored are refused with exit status 2: --insecure without --tls;
+// --ca-file without --tls or together with --insecure; --no-verify-hostname without --tls,
+// without --ca-file, or together with --insecure.
 // Exit status of the process: --help exits with 0, a bad option or value with 2.
 class Args {
  public:

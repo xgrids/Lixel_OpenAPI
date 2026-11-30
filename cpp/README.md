@@ -29,6 +29,7 @@ AddressSanitizer run and the real device test have not.
 | Not verified | |
 |--------------|---|
 | MQTTS against a real device | the L2Pro tested has no MQTTS port |
+| `--no-verify-hostname` against a real K2 | not run yet; the tests use a certificate of the same form (`CN=ca` issues `CN=server`, no subjectAltName) |
 | Other device models, Windows, macOS, ThreadSanitizer | not available during development |
 
 ## Requirements (Linux)
@@ -127,9 +128,8 @@ How it differs from the Python client, on purpose:
   The Python client takes the first message on the response topic.
 - JSON conversion is strict: a misspelled field or enum name is an error. The Python codec drops
   it silently.
-- MQTTS verifies the server certificate by default. The device certificate is self-signed, so pass
-  `ca_file` (the examples: `--ca-file`) or switch verification off (`--insecure`). The Python
-  client never verifies.
+- MQTTS verifies the server certificate by default; see [TLS certificate checks](#tls-certificate-checks).
+  The Python client never verifies.
 - The `report/device_config` topic that the Python catalog lists is not used: the device has no such
   topic.
 - Calling `Request` from inside a subscription handler returns `Errc::CalledFromCallback` instead
@@ -142,6 +142,40 @@ Limits to know:
   A process with one `Client`, like every example, is not affected.
 - A `Request` that is waiting cannot be cancelled; it ends within `request_timeout`.
 - Zstd compressed point clouds are reported as `Errc::Unsupported`. A negative `header.scaler` too.
+
+### TLS certificate checks
+
+Two checks can be made on the certificate that the device presents on its MQTTS port:
+
+| Check | Passes when | Field in `TransportOptions` |
+|-------|-------------|-----------------------------|
+| CA check | the certificate was issued by a CA in `ca_file` | `verify_server` |
+| Name check | `host` is a DNS or IP entry of the certificate's subjectAltName, or, when the subjectAltName has no DNS entry, its common name | `verify_hostname` |
+
+| `verify_server` | `verify_hostname` | Examples | Checks made |
+|-----------------|-------------------|----------|-------------|
+| `true` | `true` (default) | `--ca-file <ca.crt>` | both |
+| `true` | `false` | `--ca-file <ca.crt> --no-verify-hostname` | CA check only |
+| `false` | ignored | `--insecure` | none: encrypted, but anybody on the network can pose as the device and read the MQTT account, the OpenAPI Key and the data |
+
+- `ca_file` must hold the CA certificate that issued the device certificate. For a K2 that is
+  `ca.crt` (`CN=ca`); the device certificate (`CN=server`) does not work as `ca_file`.
+- `verify_hostname = false` with an empty `ca_file`: `Connect` returns `Errc::InvalidArgument` and
+  does not connect. An empty `ca_file` means the system store, which would accept any certificate
+  from a public CA. The same holds for a `ca_file` that is a bundle of public CAs (such as
+  `/etc/ssl/certs/ca-certificates.crt`): do not use one with `verify_hostname = false`.
+- `verify_hostname` has no effect when `use_tls` or `verify_server` is false.
+- The examples refuse TLS options that would be ignored and exit with status 2: `--insecure`
+  without `--tls`; `--ca-file` without `--tls` or together with `--insecure`;
+  `--no-verify-hostname` without `--tls`, without `--ca-file`, or together with `--insecure`.
+
+**K2.** The K2 certificate (subject `CN=server`, issued by `CN=ca`) has no subjectAltName, so it
+names no IP address. The name check fails for every IP address, `192.168.55.1` included, and the
+default setting cannot connect. Use the CA check only: `--ca-file <K2 ca.crt> --no-verify-hostname`.
+Every K2 has the same certificate and the same private key. A peer passes the CA check only if it
+presents that certificate, and the TLS handshake succeeds only if it also holds that private key.
+This refuses, for example, a computer with its own certificate or one from a public CA. It does
+not refuse a peer that has read the key from any K2, and it cannot tell one K2 from another.
 
 ## Examples
 
@@ -159,7 +193,8 @@ them in `cpp/build/examples/`.
 
 Common options: `--host` (default `192.168.55.1`), `--port`, `--tls`, `--username`, `--password`,
 `--key` (optional; not needed when the device holds an active OpenAPI authorization), `--timeout`, and for TLS
-`--ca-file` and `--insecure` (not in the Python scripts).
+`--ca-file`, `--no-verify-hostname` and `--insecure` (not in the Python scripts; see
+[TLS certificate checks](#tls-certificate-checks)).
 `--help` lists the rest. Exit status: 0 success, 1 could not connect or no answer, 2 bad option
 (`modeling`: the device was not in standby), 3 the device answered with an error code (the answer is
 printed anyway), 130 interrupted. `modeling` has more exit codes, listed in its source header.
@@ -181,8 +216,8 @@ it off or format the disk.
 | `test_client`, `test_client_stress` | 27, 2 | request/response, subscriptions, reconnect, thread safety |
 | `test_pointcloud` | 16 | frames made by the Python side, damaged and random input |
 | `test_scan` | 24 | the scan flow against a scripted device |
-| `test_broker` (as `broker_integration`) | 23 | the MQTT layer against Mosquitto, plain and TLS |
-| `tests/e2e/run_examples.py` (as `examples_e2e`) | 56 | the 19 examples against a fake device |
+| `test_broker` (as `broker_integration`) | 31 | the MQTT layer against Mosquitto, plain and TLS, including a listener with a K2-like certificate |
+| `tests/e2e/run_examples.py` (as `examples_e2e`) | 61 | the 19 examples against a fake device |
 | `catalog_drift` | 1 | the C++ table equals the Python catalog (`tools/catalog_tool.py check`) |
 
 ## Layout

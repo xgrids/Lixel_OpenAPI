@@ -91,17 +91,17 @@ class DeviceCase(unittest.TestCase):
         cls.device.stderr.close()
 
     # ---- helpers ----
-    def base_args(self, tls=False):
-        port = env_int("LIXEL_TEST_TLS_PORT" if tls else "LIXEL_TEST_PLAIN_PORT")
+    def base_args(self, tls=False, port_env=None):
+        port = env_int(port_env or ("LIXEL_TEST_TLS_PORT" if tls else "LIXEL_TEST_PLAIN_PORT"))
         args = ["--host", "127.0.0.1", "--port", str(port), "--timeout", "5"]
         if self.example_key:
             args += ["--key", KEY]
         return args
 
-    def run_example(self, name, *args, base=True, timeout=60, tls=False):
+    def run_example(self, name, *args, base=True, timeout=60, tls=False, port_env=None):
         command = [os.path.join(CONFIG["examples_dir"], name)]
         if base:
-            command += self.base_args(tls)
+            command += self.base_args(tls, port_env)
         command += list(args)
         done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               timeout=timeout)
@@ -350,6 +350,59 @@ class NormalDevice(DeviceCase):
         self.assertEqual(rc, 1)
         self.assertIn("cannot connect", err)
 
+    # ---- TLS against a K2-like certificate (issued by a CA, names no address) ----
+    def run_k2(self, *args):
+        return self.run_example("device_info", *self.tls_account(), *args,
+                                port_env="LIXEL_TEST_K2_PORT")
+
+    def test_k2_the_ca_check_only_connects(self):
+        out, _ = self.assertOk(self.run_k2(
+            "--ca-file", os.environ["LIXEL_TEST_K2_CA_FILE"], "--no-verify-hostname"))
+        self.assertIn("FAKE-0001", out)
+
+    def test_k2_with_the_ca_but_the_name_check_fails_and_says_what_to_do(self):
+        rc, _, err = self.run_k2("--ca-file", os.environ["LIXEL_TEST_K2_CA_FILE"])
+        self.assertEqual(rc, 1, err)
+        self.assertIn("cannot connect", err)
+        self.assertIn("--no-verify-hostname", err)
+
+    def test_k2_without_a_ca_file_says_what_to_do(self):
+        rc, _, err = self.run_k2()
+        self.assertEqual(rc, 1, err)
+        for option in ("--ca-file", "--no-verify-hostname", "--insecure"):
+            self.assertIn(option, err)
+
+    def test_k2_another_ca_is_refused_with_the_ca_check_only(self):
+        rc, _, err = self.run_k2(
+            "--ca-file", os.environ["LIXEL_TEST_OTHER_CA_FILE"], "--no-verify-hostname")
+        self.assertEqual(rc, 1, err)
+        self.assertIn("cannot connect", err)
+
+    def test_tls_options_that_would_be_ignored_are_refused(self):
+        ca = os.environ["LIXEL_TEST_K2_CA_FILE"]
+        cases = {
+            "--insecure without --tls": (["--insecure"], "--insecure needs --tls"),
+            "--ca-file without --tls": (["--ca-file", ca], "--ca-file needs --tls"),
+            "--ca-file with --insecure": ([*self.tls_account(), "--ca-file", ca, "--insecure"],
+                                          "--ca-file and --insecure exclude each other"),
+            "--no-verify-hostname without --tls": (["--no-verify-hostname"],
+                                                   "--no-verify-hostname needs --tls"),
+            "--no-verify-hostname without --ca-file": (
+                [*self.tls_account(), "--no-verify-hostname"],
+                "--no-verify-hostname needs --ca-file"),
+            "--no-verify-hostname with --insecure": (
+                [*self.tls_account(), "--no-verify-hostname", "--insecure"],
+                "--no-verify-hostname and --insecure exclude each other"),
+        }
+        before = len(self.requests("device_info"))
+        for what, (args, message) in cases.items():
+            with self.subTest(what):
+                rc, _, err = self.run_example("device_info", *args,
+                                              port_env="LIXEL_TEST_K2_PORT")
+                self.assertEqual(rc, 2, err)
+                self.assertIn(message, err)
+        self.assertEqual(len(self.requests("device_info")), before, "nothing may be sent")
+
     def test_the_authorization_query_gets_no_answer_from_the_earlier_key_scheme(self):
         rc, out, err = self.run_example("openapi_license", "--timeout", "1")
         self.assertEqual(rc, 1, out + err)
@@ -363,7 +416,7 @@ class NormalDevice(DeviceCase):
             with self.subTest(name):
                 out, _ = self.assertOk(self.run_example(name, "--help", base=False))
                 for option in ("--host", "--port", "--tls", "--username", "--password", "--key",
-                               "--timeout"):
+                               "--timeout", "--ca-file", "--no-verify-hostname", "--insecure"):
                     self.assertIn(option, out)
 
     def test_nothing_listening_is_a_clean_failure(self):

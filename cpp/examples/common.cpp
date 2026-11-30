@@ -46,8 +46,13 @@ Args::Args(std::string description) : description_(std::move(description)) {
   AddOption("password", "", "MQTT password");
   AddOption("key", "", "OpenAPI Key (optional; not needed for a device with an active OpenAPI authorization)");
   AddOption("timeout", "10", "request timeout (seconds)");
-  AddOption("ca-file", "", "PEM file with the device certificate to trust (TLS)");
-  AddFlag("insecure", "do not verify the device certificate (TLS)");
+  AddOption("ca-file", "",
+            "PEM file with the CA certificate that issued the device certificate (TLS)");
+  AddFlag(
+      "no-verify-hostname",
+      "check only that the device certificate was issued by --ca-file, not that it names "
+      "--host (TLS; needs --ca-file; for devices whose certificate names no address, such as K2)");
+  AddFlag("insecure", "do not verify the device certificate at all (TLS)");
 }
 
 void Args::AddOption(const std::string& name, const std::string& default_value,
@@ -225,6 +230,34 @@ ClientOptions ClientOptionsFrom(const Args& args) {
   o.transport.password = args.Str("password");
   o.transport.ca_file = args.Str("ca-file");
   o.transport.verify_server = !args.Flag("insecure");
+  // Refuse TLS options that would be ignored, so that no option seems to do what it does not.
+  const char* problem = nullptr;
+  if (args.Flag("insecure") && !args.Flag("tls")) {
+    problem = "--insecure needs --tls";
+  } else if (!args.Str("ca-file").empty() && !args.Flag("tls")) {
+    problem = "--ca-file needs --tls";
+  } else if (!args.Str("ca-file").empty() && args.Flag("insecure")) {
+    problem =
+        "--ca-file and --insecure exclude each other: with --insecure no certificate is "
+        "checked, so --ca-file would be ignored";
+  } else if (args.Flag("no-verify-hostname")) {
+    if (!args.Flag("tls")) {
+      problem = "--no-verify-hostname needs --tls";
+    } else if (args.Flag("insecure")) {
+      problem =
+          "--no-verify-hostname and --insecure exclude each other: --insecure turns off "
+          "every check, --no-verify-hostname keeps the CA check";
+    } else if (args.Str("ca-file").empty()) {
+      problem =
+          "--no-verify-hostname needs --ca-file (without it any certificate from a public "
+          "CA would be accepted)";
+    }
+  }
+  if (problem != nullptr) {
+    std::fprintf(stderr, "error: %s\n", problem);
+    std::exit(2);
+  }
+  o.transport.verify_hostname = !args.Flag("no-verify-hostname");
   o.openapi_key = args.Str("key");
   const double timeout = args.Double("timeout");
   if (timeout <= 0) {
@@ -244,10 +277,16 @@ bool ConnectOrReport(Client* client, const Args& args) {
   if (args.Flag("tls") && !args.Flag("insecure") && args.Str("ca-file").empty()) {
     std::fprintf(
         stderr,
-        "hint: the device certificate is self-signed, so it is refused by default. Pass\n"
-        "      --ca-file <pem> to trust that certificate, or --insecure to skip the check\n"
-        "      (the connection is then encrypted but anybody on the network can pose as\n"
-        "      the device and read the MQTT account and the data).\n");
+        "hint: a device certificate that is not issued by a public CA is refused unless\n"
+        "      --ca-file <pem> holds the CA certificate that issued it. If the certificate\n"
+        "      names no address (K2), also pass --no-verify-hostname. --insecure\n"
+        "      skips every check (the connection is then encrypted but anybody on the network\n"
+        "      can pose as the device and read the MQTT account and the data).\n");
+  } else if (args.Flag("tls") && !args.Flag("insecure") && !args.Flag("no-verify-hostname")) {
+    std::fprintf(stderr,
+                 "hint: if the TLS handshake failed because the certificate does not name %s (K2\n"
+                 "      certificates name no address), pass --no-verify-hostname as well.\n",
+                 args.Str("host").c_str());
   }
   return false;
 }

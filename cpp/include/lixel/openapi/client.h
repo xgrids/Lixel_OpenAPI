@@ -64,7 +64,8 @@ class Client : private ITransportListener {
   Client(const Client&) = delete;
   Client& operator=(const Client&) = delete;
 
-  // Blocks until connected. Errc::ConnectFailed, Errc::ConnectTimeout on failure; the client
+  // Blocks until connected. Errc::ConnectFailed, Errc::ConnectTimeout on failure,
+  // Errc::InvalidArgument for contradictory TLS options (see TransportOptions); the client
   // can be used for another Connect afterwards. Calling it when connected returns Ok.
   Result Connect();
   // Safe when not connected. Pending Request calls return Errc::NotConnected.

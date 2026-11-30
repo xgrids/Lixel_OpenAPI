@@ -91,6 +91,12 @@ class PahoTransport : public ITransport {
     std::lock_guard<std::mutex> serialize(api_mu_);
     if (handle_ != nullptr) return Result();  // already created and connected, or connecting
 
+    if (o.use_tls && o.verify_server && !o.verify_hostname && o.ca_file.empty()) {
+      return Result::Make(Errc::InvalidArgument,
+                          "verify_hostname = false needs ca_file: with the system store any "
+                          "certificate from a public CA would be accepted");
+    }
+
     const std::string uri =
         std::string(o.use_tls ? "ssl://" : "tcp://") + o.host + ":" + std::to_string(o.port);
     const std::string id = o.client_id.empty() ? MakeClientId() : o.client_id;
@@ -126,8 +132,10 @@ class PahoTransport : public ITransport {
     if (!o.username.empty()) conn.username = o.username.c_str();
     if (!o.password.empty()) conn.password = o.password.c_str();
     if (o.use_tls) {
+      // enableServerCertAuth: the CA check, during the handshake (SSL_VERIFY_PEER).
+      // verify: the name check, after the handshake (X509_check_host, then X509_check_ip_asc).
       ssl.enableServerCertAuth = o.verify_server ? 1 : 0;
-      ssl.verify = o.verify_server ? 1 : 0;  // also check that the certificate names this host
+      ssl.verify = (o.verify_server && o.verify_hostname) ? 1 : 0;
       if (!o.ca_file.empty()) ssl.trustStore = o.ca_file.c_str();
       conn.ssl = &ssl;
     }

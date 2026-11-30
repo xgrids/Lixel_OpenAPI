@@ -107,6 +107,7 @@ TEST(Client, PassesTransportOptionsOn) {
   EXPECT_EQ(f.fake->options.port, 8883);
   EXPECT_TRUE(f.fake->options.use_tls);
   EXPECT_TRUE(f.fake->options.verify_server) << "certificate verification must be on by default";
+  EXPECT_TRUE(f.fake->options.verify_hostname) << "the name check must be on by default";
 }
 
 // ---- request / response ----

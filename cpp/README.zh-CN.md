@@ -25,6 +25,7 @@
 | 未验证 | |
 |--------|---|
 | 真机上的 MQTTS | 测试用的 L2Pro 没有 MQTTS 端口 |
+| 真机 K2 上的 `--no-verify-hostname` | 尚未运行；测试里用的是同样形式的证书（`CN=ca` 签发 `CN=server`，无 subjectAltName） |
 | 其他设备型号、Windows、macOS、ThreadSanitizer | 开发期间没有条件 |
 
 ## 环境要求（Linux）
@@ -116,8 +117,7 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
 
 - 响应按 `header.seq` 匹配请求（设备会把它原样带回）。Python 客户端取响应主题上的第一条消息。
 - JSON 转换是严格的：字段名或枚举名写错会报错。Python 的编解码器会静默丢掉。
-- MQTTS 默认校验服务端证书。设备证书是自签名的，所以要传 `ca_file`（示例里是 `--ca-file`），或关闭校验
-  （`--insecure`）。Python 客户端从不校验。
+- MQTTS 默认校验服务端证书，见 [TLS 证书校验](#tls-证书校验)。Python 客户端从不校验。
 - Python 目录表里的 `report/device_config` 主题没有使用：设备上没有这个主题。
 - 在订阅回调里调用 `Request` 会返回 `Errc::CalledFromCallback`，而不是阻塞。
 
@@ -127,6 +127,36 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
   （实测 2.10 s）。每个示例都只有一个 `Client`，不受影响。
 - 正在等待的 `Request` 无法取消，最迟在 `request_timeout` 到时结束。
 - Zstd 压缩的点云返回 `Errc::Unsupported`，负的 `header.scaler` 也是。
+
+### TLS 证书校验
+
+设备在 MQTTS 端口上出示的证书可以做两项校验：
+
+| 校验 | 通过条件 | `TransportOptions` 字段 |
+|------|----------|-------------------------|
+| CA 校验 | 证书由 `ca_file` 里的某个 CA 签发 | `verify_server` |
+| 主机名校验 | `host` 是证书 subjectAltName 里的某个 DNS 或 IP 条目；subjectAltName 没有 DNS 条目时，也可以是证书的 CN | `verify_hostname` |
+
+| `verify_server` | `verify_hostname` | 示例参数 | 实际做的校验 |
+|-----------------|-------------------|----------|--------------|
+| `true` | `true`（默认） | `--ca-file <ca.crt>` | 两项都做 |
+| `true` | `false` | `--ca-file <ca.crt> --no-verify-hostname` | 只做 CA 校验 |
+| `false` | 不起作用 | `--insecure` | 都不做：连接加密，但同一网络里任何人都能冒充设备，读到 MQTT 账号、OpenAPI Key 和数据 |
+
+- `ca_file` 必须是签发设备证书的 CA 证书。K2 上是 `ca.crt`（`CN=ca`），设备证书本身（`CN=server`）不能当
+  `ca_file` 用。
+- `verify_hostname = false` 而 `ca_file` 为空时，`Connect` 返回 `Errc::InvalidArgument`，不会发起连接。
+  `ca_file` 为空表示使用系统证书库，那样任何公网 CA 签发的证书都会被接受。`ca_file` 指向公网 CA 合集
+  （例如 `/etc/ssl/certs/ca-certificates.crt`）时同理，不要与 `verify_hostname = false` 一起用。
+- `use_tls` 或 `verify_server` 为 false 时，`verify_hostname` 不起作用。
+- 示例程序拒绝会被忽略的 TLS 选项，以退出码 2 退出：`--insecure` 没有配 `--tls`；`--ca-file` 没有配 `--tls`，
+  或与 `--insecure` 同时给出；`--no-verify-hostname` 没有配 `--tls`、没有配 `--ca-file`，或与 `--insecure` 同时给出。
+
+**K2。** K2 的证书（主题 `CN=server`，由 `CN=ca` 签发）没有 subjectAltName，不含任何 IP 地址。因此对任何
+IP 地址（包括 `192.168.55.1`）主机名校验都会失败，默认设置连不上。请只做 CA 校验：
+`--ca-file <K2 的 ca.crt> --no-verify-hostname`。所有 K2 的证书和私钥都相同。对端只有出示这张证书才能通过
+CA 校验，并且只有同时持有这把私钥才能完成 TLS 握手。这样能拒绝例如用自己证书或公网 CA 证书的电脑；但拒绝
+不了从任意一台 K2 上读出私钥的人，也区分不了是哪一台 K2。
 
 ## 示例
 
@@ -142,7 +172,7 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
 ```
 
 通用选项：`--host`（默认 `192.168.55.1`）、`--port`、`--tls`、`--username`、`--password`、`--key`（可选，
-设备已获得 OpenAPI 授权时不需要）、`--timeout`，TLS 另有 `--ca-file` 和 `--insecure`（Python 脚本里没有）。其余见 `--help`。退出码：0 成功，
+设备已获得 OpenAPI 授权时不需要）、`--timeout`，TLS 另有 `--ca-file`、`--no-verify-hostname` 和 `--insecure`（Python 脚本里没有，见 [TLS 证书校验](#tls-证书校验)）。其余见 `--help`。退出码：0 成功，
 1 连不上或没有回答，2 选项错误（`modeling`：设备不在待机），3 设备回了错误码（回答照常打印），130 被中断。
 `modeling` 还有更多退出码，写在它的源码头部。
 
@@ -162,8 +192,8 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
 | `test_client`、`test_client_stress` | 27、2 | 请求/响应、订阅、重连、线程安全 |
 | `test_pointcloud` | 16 | Python 一侧生成的帧、损坏和随机输入 |
 | `test_scan` | 24 | 对脚本化设备的扫描流程 |
-| `test_broker`（`broker_integration`） | 23 | MQTT 层对 Mosquitto，明文与 TLS |
-| `tests/e2e/run_examples.py`（`examples_e2e`） | 56 | 19 个示例对假设备 |
+| `test_broker`（`broker_integration`） | 31 | MQTT 层对 Mosquitto，明文与 TLS，含一个使用仿 K2 证书的 listener |
+| `tests/e2e/run_examples.py`（`examples_e2e`） | 61 | 19 个示例对假设备 |
 | `catalog_drift` | 1 | C++ 接口表与 Python 目录一致（`tools/catalog_tool.py check`） |
 
 ## 目录
