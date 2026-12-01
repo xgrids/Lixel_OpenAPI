@@ -29,7 +29,7 @@ AddressSanitizer run and the real device test have not.
 | Not verified | |
 |--------------|---|
 | MQTTS against a real device | the L2Pro tested has no MQTTS port |
-| `--no-verify-hostname` against a real K2 | not run yet; the tests use a certificate of the same form (`CN=ca` issues `CN=server`, no subjectAltName) |
+| `--no-verify-hostname` against a K2 device | not tested against a K2 device; the tests use a generated certificate chain of the same form (`CN=ca` issues `CN=server`, no subjectAltName) |
 | Other device models, Windows, macOS, ThreadSanitizer | not available during development |
 
 ## Requirements (Linux)
@@ -158,8 +158,8 @@ Two checks can be made on the certificate that the device presents on its MQTTS 
 | `true` | `false` | `--ca-file <ca.crt> --no-verify-hostname` | CA check only |
 | `false` | ignored | `--insecure` | none: encrypted, but anybody on the network can pose as the device and read the MQTT account, the OpenAPI Key and the data |
 
-- `ca_file` must hold the CA certificate that issued the device certificate. For a K2 that is
-  `ca.crt` (`CN=ca`); the device certificate (`CN=server`) does not work as `ca_file`.
+- `ca_file` must hold the CA certificate that issued the device certificate. The device
+  certificate itself does not work as `ca_file`.
 - `verify_hostname = false` with an empty `ca_file`: `Connect` returns `Errc::InvalidArgument` and
   does not connect. An empty `ca_file` means the system store, which would accept any certificate
   from a public CA. The same holds for a `ca_file` that is a bundle of public CAs (such as
@@ -169,13 +169,28 @@ Two checks can be made on the certificate that the device presents on its MQTTS 
   without `--tls`; `--ca-file` without `--tls` or together with `--insecure`;
   `--no-verify-hostname` without `--tls`, without `--ca-file`, or together with `--insecure`.
 
-**K2.** The K2 certificate (subject `CN=server`, issued by `CN=ca`) has no subjectAltName, so it
-names no IP address. The name check fails for every IP address, `192.168.55.1` included, and the
-default setting cannot connect. Use the CA check only: `--ca-file <K2 ca.crt> --no-verify-hostname`.
-Every K2 has the same certificate and the same private key. A peer passes the CA check only if it
-presents that certificate, and the TLS handshake succeeds only if it also holds that private key.
-This refuses, for example, a computer with its own certificate or one from a public CA. It does
-not refuse a peer that has read the key from any K2, and it cannot tell one K2 from another.
+**K2.** The certificate of a K2 (subject `CN=server`) is issued by the K2 CA, whose certificate is
+in this repository: [`certs/lixel_k2_ca.crt`](../certs/lixel_k2_ca.crt).
+
+| K2 CA certificate | |
+|-------------------|---|
+| Subject and issuer | `CN=ca` |
+| Valid | 2025-08-20 to 2125-07-27 |
+| SHA-256 fingerprint | `D8:CC:A6:CB:FF:C2:4E:95:FC:16:A4:50:66:15:DC:7B:21:8D:C0:BA:9D:4F:48:A8:83:02:CF:C7:9B:D7:AD:54` |
+
+Check the fingerprint with `openssl x509 -in certs/lixel_k2_ca.crt -noout -fingerprint -sha256`.
+
+The K2 certificate has no subjectAltName, so the name check fails for every IP address,
+`192.168.55.1` included, and the default setting cannot connect. Use the CA check only (run from
+the repository root):
+
+```bash
+./cpp/build/examples/device_info --tls --port 8883 --username <user> --password <password> \
+    --ca-file certs/lixel_k2_ca.crt --no-verify-hostname
+```
+
+The CA check confirms that the device presents a certificate issued by the K2 CA. It does not
+identify a particular K2.
 
 ## Examples
 
@@ -219,6 +234,7 @@ it off or format the disk.
 | `test_broker` (as `broker_integration`) | 31 | the MQTT layer against Mosquitto, plain and TLS, including a listener with a K2-like certificate |
 | `tests/e2e/run_examples.py` (as `examples_e2e`) | 61 | the 19 examples against a fake device |
 | `catalog_drift` | 1 | the C++ table equals the Python catalog (`tools/catalog_tool.py check`) |
+| `k2_ca_certificate` | 1 | `certs/lixel_k2_ca.crt` holds no private key and has the subject, validity and fingerprint shown above (`tests/check_k2_ca.sh`) |
 
 ## Layout
 

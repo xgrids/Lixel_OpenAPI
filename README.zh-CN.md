@@ -11,6 +11,7 @@ Lixel_OpenAPI/
 ├── xpanel/     OpenAPI-XPanel 图形界面（仅 Linux）
 ├── cpp/        C++：   客户端库与 19 个示例
 ├── proto/      共用：  两种方式都使用的 protobuf 定义
+├── certs/      共用：  设备的 CA 证书，用于 TLS 校验
 └── docs/       共用：  开发者指南与协议参考
 ```
 

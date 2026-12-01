@@ -40,11 +40,11 @@ struct TransportOptions {
   //                                    a man in the middle can read the MQTT username and
   //                                    password, the OpenAPI Key if one is set, and all the data.
   //
-  // ca_file must hold the CA certificate that issued the device certificate. A K2 certificate
-  // (CN=server) is issued by a CA (CN=ca) and does not work as ca_file itself. It has no
-  // subjectAltName, so the name check fails for every IP address: use verify_hostname = false.
-  // Every K2 has the same certificate and private key, so a peer that passes the CA check is
-  // known to hold that key, not to be a particular K2.
+  // ca_file must hold the CA certificate that issued the device certificate; the device
+  // certificate itself does not work as ca_file. For a K2 use certs/lixel_k2_ca.crt of this
+  // repository with verify_hostname = false: the K2 certificate has no subjectAltName, so the
+  // name check fails for every IP address. The CA check confirms that the device presents a
+  // certificate issued by the K2 CA; it does not identify a particular K2.
   bool verify_server = true;
   bool verify_hostname = true;
   std::string ca_file;  // PEM file with the trusted CA certificate(s); empty: system store

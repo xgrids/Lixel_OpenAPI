@@ -77,10 +77,11 @@ Each product model supports only one of the connection modes (not both):
 > K1/L2PRO support MQTT only; other products support MQTTS only. Each product
 > supports exactly one protocol.
 
-> MQTTS uses TLS. The examples in this project disable certificate verification
-> by default (`CERT_NONE` + `tls_insecure`) to work with the device's
-> self-signed certificate. When MQTTS is selected in the GUI, enter the
-> username/password provided by the vendor manually.
+> MQTTS uses TLS. The Python client and OpenAPI-XPanel do not verify the device certificate
+> (`CERT_NONE` + `tls_insecure`). The C++ client verifies it by default; see
+> [TLS certificate checks](../cpp/README.md#tls-certificate-checks) for the options and for the
+> K2 CA certificate ([`certs/lixel_k2_ca.crt`](../certs/lixel_k2_ca.crt)). When MQTTS is selected
+> in the GUI, enter the username/password provided by the vendor manually.
 
 ### 2.2 OpenAPI Key (optional)
 

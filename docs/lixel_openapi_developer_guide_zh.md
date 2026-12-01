@@ -73,8 +73,9 @@ lixel/<domain>/<type>/<name>
 
 > K1/L2PRO 仅支持 MQTT，其他产品仅支持 MQTTS；每个产品只支持一种协议。
 
-> MQTTS 使用 TLS，本项目示例默认关闭证书校验（`CERT_NONE` + `tls_insecure`），
-> 适配设备端自签名证书。GUI 选择 MQTTS 时需要手动填写厂商提供的用户名和密码。
+> MQTTS 使用 TLS。Python 客户端和 OpenAPI-XPanel 不校验设备证书（`CERT_NONE` + `tls_insecure`）。
+> C++ 客户端默认校验，选项和 K2 CA 证书（[`certs/lixel_k2_ca.crt`](../certs/lixel_k2_ca.crt)）见
+> [TLS 证书校验](../cpp/README.zh-CN.md#tls-证书校验)。GUI 选择 MQTTS 时需要手动填写厂商提供的用户名和密码。
 
 ### 2.2 OpenAPI Key（可选）
 

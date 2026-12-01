@@ -25,7 +25,7 @@
 | 未验证 | |
 |--------|---|
 | 真机上的 MQTTS | 测试用的 L2Pro 没有 MQTTS 端口 |
-| 真机 K2 上的 `--no-verify-hostname` | 尚未运行；测试里用的是同样形式的证书（`CN=ca` 签发 `CN=server`，无 subjectAltName） |
+| K2 设备上的 `--no-verify-hostname` | 没有在 K2 设备上测试；测试使用现生成的同形式证书链（`CN=ca` 签发 `CN=server`，无 subjectAltName） |
 | 其他设备型号、Windows、macOS、ThreadSanitizer | 开发期间没有条件 |
 
 ## 环境要求（Linux）
@@ -143,8 +143,7 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
 | `true` | `false` | `--ca-file <ca.crt> --no-verify-hostname` | 只做 CA 校验 |
 | `false` | 不起作用 | `--insecure` | 都不做：连接加密，但同一网络里任何人都能冒充设备，读到 MQTT 账号、OpenAPI Key 和数据 |
 
-- `ca_file` 必须是签发设备证书的 CA 证书。K2 上是 `ca.crt`（`CN=ca`），设备证书本身（`CN=server`）不能当
-  `ca_file` 用。
+- `ca_file` 必须是签发设备证书的 CA 证书。设备证书本身不能当 `ca_file` 用。
 - `verify_hostname = false` 而 `ca_file` 为空时，`Connect` 返回 `Errc::InvalidArgument`，不会发起连接。
   `ca_file` 为空表示使用系统证书库，那样任何公网 CA 签发的证书都会被接受。`ca_file` 指向公网 CA 合集
   （例如 `/etc/ssl/certs/ca-certificates.crt`）时同理，不要与 `verify_hostname = false` 一起用。
@@ -152,11 +151,26 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
 - 示例程序拒绝会被忽略的 TLS 选项，以退出码 2 退出：`--insecure` 没有配 `--tls`；`--ca-file` 没有配 `--tls`，
   或与 `--insecure` 同时给出；`--no-verify-hostname` 没有配 `--tls`、没有配 `--ca-file`，或与 `--insecure` 同时给出。
 
-**K2。** K2 的证书（主题 `CN=server`，由 `CN=ca` 签发）没有 subjectAltName，不含任何 IP 地址。因此对任何
-IP 地址（包括 `192.168.55.1`）主机名校验都会失败，默认设置连不上。请只做 CA 校验：
-`--ca-file <K2 的 ca.crt> --no-verify-hostname`。所有 K2 的证书和私钥都相同。对端只有出示这张证书才能通过
-CA 校验，并且只有同时持有这把私钥才能完成 TLS 握手。这样能拒绝例如用自己证书或公网 CA 证书的电脑；但拒绝
-不了从任意一台 K2 上读出私钥的人，也区分不了是哪一台 K2。
+**K2。** K2 的设备证书（主题 `CN=server`）由 K2 CA 签发，K2 CA 证书就在本仓库里：
+[`certs/lixel_k2_ca.crt`](../certs/lixel_k2_ca.crt)。
+
+| K2 CA 证书 | |
+|------------|---|
+| 主题与签发者 | `CN=ca` |
+| 有效期 | 2025-08-20 至 2125-07-27 |
+| SHA-256 指纹 | `D8:CC:A6:CB:FF:C2:4E:95:FC:16:A4:50:66:15:DC:7B:21:8D:C0:BA:9D:4F:48:A8:83:02:CF:C7:9B:D7:AD:54` |
+
+核对指纹：`openssl x509 -in certs/lixel_k2_ca.crt -noout -fingerprint -sha256`。
+
+K2 的设备证书没有 subjectAltName，因此对任何 IP 地址（包括 `192.168.55.1`）主机名校验都会失败，默认设置
+连不上。请只做 CA 校验（在仓库根目录下运行）：
+
+```bash
+./cpp/build/examples/device_info --tls --port 8883 --username <用户名> --password <密码> \
+    --ca-file certs/lixel_k2_ca.crt --no-verify-hostname
+```
+
+CA 校验确认设备出示的是 K2 CA 签发的证书，不能区分具体是哪一台 K2。
 
 ## 示例
 
@@ -195,6 +209,7 @@ CA 校验，并且只有同时持有这把私钥才能完成 TLS 握手。这样
 | `test_broker`（`broker_integration`） | 31 | MQTT 层对 Mosquitto，明文与 TLS，含一个使用仿 K2 证书的 listener |
 | `tests/e2e/run_examples.py`（`examples_e2e`） | 61 | 19 个示例对假设备 |
 | `catalog_drift` | 1 | C++ 接口表与 Python 目录一致（`tools/catalog_tool.py check`） |
+| `k2_ca_certificate` | 1 | `certs/lixel_k2_ca.crt` 不含私钥，主题、有效期和指纹与上文一致（`tests/check_k2_ca.sh`） |
 
 ## 目录
 

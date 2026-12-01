@@ -11,6 +11,7 @@ Lixel_OpenAPI/
 ├── xpanel/     OpenAPI-XPanel GUI (Linux only)
 ├── cpp/        C++:    client library and 19 examples
 ├── proto/      Shared: the protobuf definition both of them use
+├── certs/      Shared: CA certificates of the devices, for TLS verification
 └── docs/       Shared: developer guide and protocol reference
 ```
 
