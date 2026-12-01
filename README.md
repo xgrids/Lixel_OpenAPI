@@ -59,6 +59,13 @@ guide ([English](docs/lixel_openapi_developer_guide_en.md), [中文](docs/lixel_
 From 2.0.0 the Python client and OpenAPI-XPanel support Linux only: the Windows build scripts are
 removed, OpenAPI-XPanel moved to `xpanel/`, and its Qt binding is PySide6 only.
 
+The C++ client can verify the device certificate against a CA without checking the host name
+(`TransportOptions::verify_hostname`, in the examples `--no-verify-hostname`). The K2 and the L3
+present a certificate that names no IP address; connect to them with
+`--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname` (see
+[TLS certificate checks](cpp/README.md#tls-certificate-checks)). The C++ examples refuse TLS
+options that would be ignored, for example `--ca-file` without `--tls`, and exit with status 2.
+
 On a real device, version 2.0.0 of the C++ client has been verified against one L3 without an
 OpenAPI authorization: the TLS handshake, the read-only request examples with and without an
 OpenAPI Key, and the `heartbeat`, `device_status`, `system_error` and `lio_pose` subscriptions (see

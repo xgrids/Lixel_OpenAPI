@@ -53,6 +53,11 @@ Ubuntu 20.04 / 22.04 / 24.04（x86_64）上，并把 Python 客户端库作为�
 从 2.0.0 起，Python 客户端与 OpenAPI-XPanel 只支持 Linux：Windows 构建脚本已删除，
 OpenAPI-XPanel 移到了 `xpanel/`，其 Qt 绑定只用 PySide6。
 
+C++ 客户端可以只按 CA 校验设备证书、不校验主机名（`TransportOptions::verify_hostname`，示例里是
+`--no-verify-hostname`）。K2 和 L3 出示的证书不含 IP 地址，连接时用
+`--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname`（见 [TLS 证书校验](cpp/README.zh-CN.md#tls-证书校验)）。
+C++ 示例会拒绝会被忽略的 TLS 选项（例如没有 `--tls` 时给了 `--ca-file`），以退出码 2 退出。
+
 2.0.0 的 C++ 客户端在真机上对一台没有 OpenAPI 授权的 L3 做了验证：TLS 握手、带与不带 OpenAPI Key 的只读请求示例，
 以及 `heartbeat`、`device_status`、`system_error`、`lio_pose` 的订阅（见 [cpp/README.zh-CN.md](cpp/README.zh-CN.md)）。已获得授权的设备和会改动设备的示例尚未测试。
 
