@@ -15,7 +15,7 @@ decoding and the scan flow. There is no `install` or CMake package export yet: u
 `add_subdirectory` (see below).
 
 What has been verified, and what has not. The table below is the record made for 1.1.x, with one
-addition for 2.0.0: the TLS test against an L3. For 2.0.0 the build and the full `ctest` run
+addition for 2.0.0: the tests against an L3. For 2.0.0 the build and the full `ctest` run
 (including `broker_integration` and `examples_e2e`, which now also cover devices that need no key)
 have also been repeated; the AddressSanitizer run and the L2Pro test have not.
 
@@ -26,10 +26,13 @@ have also been repeated; the AddressSanitizer run and the L2Pro test have not.
 | The 19 examples | end-to-end tests against a fake device played by the Python client side, plain and TLS, including exit codes and Ctrl-C |
 | A real device | one Lixel L2Pro: read-only examples, a full scan during which 42 point cloud frames were decoded without error, and an interrupted scan |
 | TLS against a real device (2.0.0) | one Lixel L3 on port 8883, with the `device_info` example: without `--ca-file`, and with `--ca-file certs/lixel_mqtts_ca.crt` but without `--no-verify-hostname`, the handshake is refused; with `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname` and with `--insecure` it succeeds; the server certificate or the system CA bundle as `--ca-file` is refused |
+| Read-only examples over MQTTS on a real device (2.0.0) | the same L3, which holds no OpenAPI authorization (`state` `none`), with `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname`. Without `--key`: `openapi_license` answered with success; `device_info`, `modeling_status`, `project_list`, `get_ntrip_profile` and `get_rtk_advance` were refused with `EC_ProtoError` (`openapi auth error`) and exit status 3; `heartbeat` and `device_status` received reports during 8 s; `system_error` and `lio_pose` subscribed without error and received no message during 8 s, with the device in standby. The subscriptions were run without `--key` only. With a valid OpenAPI Key, the request/response examples: `device_info`, `project_list`, `get_ntrip_profile`, `get_rtk_advance` and `openapi_license` answered with success; `modeling_status` answered `EC_RequestError` (`not scanning`), as the device was in standby |
 
 | Not verified | |
 |--------------|---|
-| Requests over MQTTS on a real device | the L3 test stopped at the MQTT login, which the device refused (CONNACK return code 5); no request was sent |
+| Examples that change the device (`device_control`, `device_config`, `modeling`, `data_unpack`, `set_ntrip_profile`, `set_rtk_advance`, `control_point`, `measure_point`) over MQTTS on a real device | not run |
+| `lio_pcl` over MQTTS on a real device | not run |
+| A device with an active OpenAPI authorization | not tested |
 | `--ca-file` with `--no-verify-hostname` against a K2 device | not tested |
 | Other device models, Windows, macOS, ThreadSanitizer | not available during development |
 

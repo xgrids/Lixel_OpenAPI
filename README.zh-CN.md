@@ -53,8 +53,8 @@ Ubuntu 20.04 / 22.04 / 24.04（x86_64）上，并把 Python 客户端库作为�
 从 2.0.0 起，Python 客户端与 OpenAPI-XPanel 只支持 Linux：Windows 构建脚本已删除，
 OpenAPI-XPanel 移到了 `xpanel/`，其 Qt 绑定只用 PySide6。
 
-2.0.0 在真机上只验证了 C++ 客户端与 L3 的 TLS 握手（见 [cpp/README.zh-CN.md](cpp/README.zh-CN.md)），
-请求尚未在真机上验证。
+2.0.0 的 C++ 客户端在真机上对一台没有 OpenAPI 授权的 L3 做了验证：TLS 握手、带与不带 OpenAPI Key 的只读请求示例，
+以及 `heartbeat`、`device_status`、`system_error`、`lio_pose` 的订阅（见 [cpp/README.zh-CN.md](cpp/README.zh-CN.md)）。已获得授权的设备和会改动设备的示例尚未测试。
 
 ## 从 1.0.x 升级
 

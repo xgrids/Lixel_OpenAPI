@@ -59,9 +59,11 @@ guide ([English](docs/lixel_openapi_developer_guide_en.md), [中文](docs/lixel_
 From 2.0.0 the Python client and OpenAPI-XPanel support Linux only: the Windows build scripts are
 removed, OpenAPI-XPanel moved to `xpanel/`, and its Qt binding is PySide6 only.
 
-On a real device, version 2.0.0 has been verified only for the TLS handshake of the C++ client
-against an L3 (see [cpp/README.md](cpp/README.md)); requests have not been verified on a real
-device yet.
+On a real device, version 2.0.0 of the C++ client has been verified against one L3 without an
+OpenAPI authorization: the TLS handshake, the read-only request examples with and without an
+OpenAPI Key, and the `heartbeat`, `device_status`, `system_error` and `lio_pose` subscriptions (see
+[cpp/README.md](cpp/README.md)). A device with an active authorization and the examples
+that change the device have not been tested yet.
 
 ## Upgrading from 1.0.x
 
