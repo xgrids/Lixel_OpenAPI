@@ -41,10 +41,10 @@ struct TransportOptions {
   //                                    password, the OpenAPI Key if one is set, and all the data.
   //
   // ca_file must hold the CA certificate that issued the device certificate; the device
-  // certificate itself does not work as ca_file. For a K2 use certs/lixel_k2_ca.crt of this
-  // repository with verify_hostname = false: the K2 certificate has no subjectAltName, so the
-  // name check fails for every IP address. The CA check confirms that the device presents a
-  // certificate issued by the K2 CA; it does not identify a particular K2.
+  // certificate itself does not work as ca_file. For a K2 or an L3 use certs/lixel_mqtts_ca.crt
+  // of this repository with verify_hostname = false: their certificate has no subjectAltName,
+  // so the name check fails for every IP address. The CA check confirms that the device
+  // presents a certificate issued by this CA; it does not identify a particular device.
   bool verify_server = true;
   bool verify_hostname = true;
   std::string ca_file;  // PEM file with the trusted CA certificate(s); empty: system store

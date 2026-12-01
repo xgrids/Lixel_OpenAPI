@@ -48,10 +48,9 @@ Args::Args(std::string description) : description_(std::move(description)) {
   AddOption("timeout", "10", "request timeout (seconds)");
   AddOption("ca-file", "",
             "PEM file with the CA certificate that issued the device certificate (TLS)");
-  AddFlag(
-      "no-verify-hostname",
-      "check only that the device certificate was issued by --ca-file, not that it names "
-      "--host (TLS; needs --ca-file; for devices whose certificate names no address, such as K2)");
+  AddFlag("no-verify-hostname",
+          "check only that the device certificate was issued by --ca-file, not that it names "
+          "--host (TLS; needs --ca-file; for devices whose certificate names no address: K2, L3)");
   AddFlag("insecure", "do not verify the device certificate at all (TLS)");
 }
 
@@ -279,13 +278,13 @@ bool ConnectOrReport(Client* client, const Args& args) {
         stderr,
         "hint: a device certificate that is not issued by a public CA is refused unless\n"
         "      --ca-file <pem> holds the CA certificate that issued it. If the certificate\n"
-        "      names no address (K2), also pass --no-verify-hostname. --insecure\n"
+        "      names no address (K2, L3), also pass --no-verify-hostname. --insecure\n"
         "      skips every check (the connection is then encrypted but anybody on the network\n"
         "      can pose as the device and read the MQTT account and the data).\n");
   } else if (args.Flag("tls") && !args.Flag("insecure") && !args.Flag("no-verify-hostname")) {
     std::fprintf(stderr,
                  "hint: if the TLS handshake failed because the certificate does not name %s (K2\n"
-                 "      certificates name no address), pass --no-verify-hostname as well.\n",
+                 "      and L3 certificates name no address), pass --no-verify-hostname as well.\n",
                  args.Str("host").c_str());
   }
   return false;

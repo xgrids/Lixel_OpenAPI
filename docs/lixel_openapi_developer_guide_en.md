@@ -80,8 +80,8 @@ Each product model supports only one of the connection modes (not both):
 > MQTTS uses TLS. The Python client and OpenAPI-XPanel do not verify the device certificate
 > (`CERT_NONE` + `tls_insecure`). The C++ client verifies it by default; see
 > [TLS certificate checks](../cpp/README.md#tls-certificate-checks) for the options and for the
-> K2 CA certificate ([`certs/lixel_k2_ca.crt`](../certs/lixel_k2_ca.crt)). When MQTTS is selected
-> in the GUI, enter the username/password provided by the vendor manually.
+> CA certificate of the K2 and L3 ([`certs/lixel_mqtts_ca.crt`](../certs/lixel_mqtts_ca.crt)).
+> When MQTTS is selected in the GUI, enter the username/password provided by the vendor manually.
 
 ### 2.2 OpenAPI Key (optional)
 

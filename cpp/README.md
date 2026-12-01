@@ -14,10 +14,10 @@ connect over MQTT or MQTTS, request/response, subscriptions, JSON conversion, po
 decoding and the scan flow. There is no `install` or CMake package export yet: use it with
 `add_subdirectory` (see below).
 
-What has been verified, and what has not. The table below is the record made for 1.1.x. For
-2.0.0 only the build and the full `ctest` run (including `broker_integration` and
-`examples_e2e`, which now also cover devices that need no key) have been repeated; the
-AddressSanitizer run and the real device test have not.
+What has been verified, and what has not. The table below is the record made for 1.1.x, with one
+addition for 2.0.0: the TLS test against an L3. For 2.0.0 the build and the full `ctest` run
+(including `broker_integration` and `examples_e2e`, which now also cover devices that need no key)
+have also been repeated; the AddressSanitizer run and the L2Pro test have not.
 
 | Verified | How |
 |----------|-----|
@@ -25,11 +25,12 @@ AddressSanitizer run and the real device test have not.
 | MQTT layer, plain and TLS | tests against a throw-away Mosquitto broker |
 | The 19 examples | end-to-end tests against a fake device played by the Python client side, plain and TLS, including exit codes and Ctrl-C |
 | A real device | one Lixel L2Pro: read-only examples, a full scan during which 42 point cloud frames were decoded without error, and an interrupted scan |
+| TLS against a real device (2.0.0) | one Lixel L3 on port 8883, with the `device_info` example: without `--ca-file`, and with `--ca-file certs/lixel_mqtts_ca.crt` but without `--no-verify-hostname`, the handshake is refused; with `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname` and with `--insecure` it succeeds; the server certificate or the system CA bundle as `--ca-file` is refused |
 
 | Not verified | |
 |--------------|---|
-| MQTTS against a real device | the L2Pro tested has no MQTTS port |
-| `--no-verify-hostname` against a K2 device | not tested against a K2 device; the tests use a generated certificate chain of the same form (`CN=ca` issues `CN=server`, no subjectAltName) |
+| Requests over MQTTS on a real device | the L3 test stopped at the MQTT login, which the device refused (CONNACK return code 5); no request was sent |
+| `--ca-file` with `--no-verify-hostname` against a K2 device | not tested |
 | Other device models, Windows, macOS, ThreadSanitizer | not available during development |
 
 ## Requirements (Linux)
@@ -169,28 +170,29 @@ Two checks can be made on the certificate that the device presents on its MQTTS 
   without `--tls`; `--ca-file` without `--tls` or together with `--insecure`;
   `--no-verify-hostname` without `--tls`, without `--ca-file`, or together with `--insecure`.
 
-**K2.** The certificate of a K2 (subject `CN=server`) is issued by the K2 CA, whose certificate is
-in this repository: [`certs/lixel_k2_ca.crt`](../certs/lixel_k2_ca.crt).
+**K2 and L3.** The K2 and the L3 present the same MQTTS certificate (subject `CN=server`). It is
+issued by a CA whose certificate is in this repository:
+[`certs/lixel_mqtts_ca.crt`](../certs/lixel_mqtts_ca.crt).
 
-| K2 CA certificate | |
-|-------------------|---|
+| CA certificate | |
+|----------------|---|
 | Subject and issuer | `CN=ca` |
 | Valid | 2025-08-20 to 2125-07-27 |
 | SHA-256 fingerprint | `D8:CC:A6:CB:FF:C2:4E:95:FC:16:A4:50:66:15:DC:7B:21:8D:C0:BA:9D:4F:48:A8:83:02:CF:C7:9B:D7:AD:54` |
 
-Check the fingerprint with `openssl x509 -in certs/lixel_k2_ca.crt -noout -fingerprint -sha256`.
+Check the fingerprint with `openssl x509 -in certs/lixel_mqtts_ca.crt -noout -fingerprint -sha256`.
 
-The K2 certificate has no subjectAltName, so the name check fails for every IP address,
+The device certificate has no subjectAltName, so the name check fails for every IP address,
 `192.168.55.1` included, and the default setting cannot connect. Use the CA check only (run from
 the repository root):
 
 ```bash
 ./cpp/build/examples/device_info --tls --port 8883 --username <user> --password <password> \
-    --ca-file certs/lixel_k2_ca.crt --no-verify-hostname
+    --ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname
 ```
 
-The CA check confirms that the device presents a certificate issued by the K2 CA. It does not
-identify a particular K2.
+The CA check confirms that the device presents a certificate issued by this CA. It does not
+identify a particular device.
 
 ## Examples
 
@@ -234,7 +236,7 @@ it off or format the disk.
 | `test_broker` (as `broker_integration`) | 31 | the MQTT layer against Mosquitto, plain and TLS, including a listener with a K2-like certificate |
 | `tests/e2e/run_examples.py` (as `examples_e2e`) | 61 | the 19 examples against a fake device |
 | `catalog_drift` | 1 | the C++ table equals the Python catalog (`tools/catalog_tool.py check`) |
-| `k2_ca_certificate` | 1 | `certs/lixel_k2_ca.crt` holds no private key and has the subject, validity and fingerprint shown above (`tests/check_k2_ca.sh`) |
+| `ca_certificate` | 1 | `certs/lixel_mqtts_ca.crt` holds no private key and has the subject, validity and fingerprint shown above (`tests/check_ca_certificate.sh`) |
 
 ## Layout
 

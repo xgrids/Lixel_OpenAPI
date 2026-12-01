@@ -12,8 +12,9 @@
 **已发布：2.0.0，仅支持 Linux。**客户端库和 19 个命令行示例已实现：MQTT/MQTTS 连接、请求/响应、订阅、JSON 转换、
 点云解码、扫描流程。目前没有 `install` 和 CMake 包导出，使用方式见下文的 `add_subdirectory`。
 
-已验证与未验证。下表是 1.1.x 时留下的记录。对 2.0.0 只重复了构建和完整的 `ctest`（包括现在也覆盖
-不需要 Key 的设备的 `broker_integration` 和 `examples_e2e`）；没有重做 AddressSanitizer 运行和真机测试。
+已验证与未验证。下表是 1.1.x 时留下的记录，另加 2.0.0 新增的一项：对 L3 的 TLS 测试。对 2.0.0 还重复了构建和
+完整的 `ctest`（包括现在也覆盖不需要 Key 的设备的 `broker_integration` 和 `examples_e2e`）；没有重做
+AddressSanitizer 运行和 L2Pro 测试。
 
 | 已验证 | 方式 |
 |--------|------|
@@ -21,11 +22,12 @@
 | MQTT 层，明文与 TLS | 对临时启动的 Mosquitto broker 测试 |
 | 19 个示例 | 对由 Python 客户端一侧扮演的假设备做端到端测试，明文与 TLS，包含退出码与 Ctrl-C |
 | 真机 | 一台 Lixel L2Pro：只读示例、一次完整扫描（期间解码 42 帧点云，无错误）、一次被中断的扫描 |
+| 真机上的 TLS（2.0.0） | 一台 Lixel L3 的 8883 端口，使用 `device_info` 示例：不传 `--ca-file`，或传 `--ca-file certs/lixel_mqtts_ca.crt` 但不加 `--no-verify-hostname` 时，握手被拒；传 `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname` 和传 `--insecure` 时握手成功；把服务器证书或系统 CA 合集当 `--ca-file` 时握手被拒 |
 
 | 未验证 | |
 |--------|---|
-| 真机上的 MQTTS | 测试用的 L2Pro 没有 MQTTS 端口 |
-| K2 设备上的 `--no-verify-hostname` | 没有在 K2 设备上测试；测试使用现生成的同形式证书链（`CN=ca` 签发 `CN=server`，无 subjectAltName） |
+| 真机上经 MQTTS 的请求 | L3 测试停在 MQTT 登录，被设备拒绝（CONNACK 返回码 5），没有发出请求 |
+| K2 设备上的 `--ca-file` 加 `--no-verify-hostname` | 未测试 |
 | 其他设备型号、Windows、macOS、ThreadSanitizer | 开发期间没有条件 |
 
 ## 环境要求（Linux）
@@ -151,26 +153,26 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
 - 示例程序拒绝会被忽略的 TLS 选项，以退出码 2 退出：`--insecure` 没有配 `--tls`；`--ca-file` 没有配 `--tls`，
   或与 `--insecure` 同时给出；`--no-verify-hostname` 没有配 `--tls`、没有配 `--ca-file`，或与 `--insecure` 同时给出。
 
-**K2。** K2 的设备证书（主题 `CN=server`）由 K2 CA 签发，K2 CA 证书就在本仓库里：
-[`certs/lixel_k2_ca.crt`](../certs/lixel_k2_ca.crt)。
+**K2 与 L3。** K2 和 L3 出示同一张 MQTTS 证书（主题 `CN=server`），它由一个 CA 签发，该 CA 证书就在本仓库里：
+[`certs/lixel_mqtts_ca.crt`](../certs/lixel_mqtts_ca.crt)。
 
-| K2 CA 证书 | |
-|------------|---|
+| CA 证书 | |
+|---------|---|
 | 主题与签发者 | `CN=ca` |
 | 有效期 | 2025-08-20 至 2125-07-27 |
 | SHA-256 指纹 | `D8:CC:A6:CB:FF:C2:4E:95:FC:16:A4:50:66:15:DC:7B:21:8D:C0:BA:9D:4F:48:A8:83:02:CF:C7:9B:D7:AD:54` |
 
-核对指纹：`openssl x509 -in certs/lixel_k2_ca.crt -noout -fingerprint -sha256`。
+核对指纹：`openssl x509 -in certs/lixel_mqtts_ca.crt -noout -fingerprint -sha256`。
 
-K2 的设备证书没有 subjectAltName，因此对任何 IP 地址（包括 `192.168.55.1`）主机名校验都会失败，默认设置
+该设备证书没有 subjectAltName，因此对任何 IP 地址（包括 `192.168.55.1`）主机名校验都会失败，默认设置
 连不上。请只做 CA 校验（在仓库根目录下运行）：
 
 ```bash
 ./cpp/build/examples/device_info --tls --port 8883 --username <用户名> --password <密码> \
-    --ca-file certs/lixel_k2_ca.crt --no-verify-hostname
+    --ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname
 ```
 
-CA 校验确认设备出示的是 K2 CA 签发的证书，不能区分具体是哪一台 K2。
+CA 校验确认设备出示的是该 CA 签发的证书，不能区分具体是哪一台设备。
 
 ## 示例
 
@@ -209,7 +211,7 @@ CA 校验确认设备出示的是 K2 CA 签发的证书，不能区分具体是�
 | `test_broker`（`broker_integration`） | 31 | MQTT 层对 Mosquitto，明文与 TLS，含一个使用仿 K2 证书的 listener |
 | `tests/e2e/run_examples.py`（`examples_e2e`） | 61 | 19 个示例对假设备 |
 | `catalog_drift` | 1 | C++ 接口表与 Python 目录一致（`tools/catalog_tool.py check`） |
-| `k2_ca_certificate` | 1 | `certs/lixel_k2_ca.crt` 不含私钥，主题、有效期和指纹与上文一致（`tests/check_k2_ca.sh`） |
+| `ca_certificate` | 1 | `certs/lixel_mqtts_ca.crt` 不含私钥，主题、有效期和指纹与上文一致（`tests/check_ca_certificate.sh`） |
 
 ## 目录
 

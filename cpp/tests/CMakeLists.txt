@@ -101,10 +101,10 @@ else()
   message(STATUS "Python 3 not found: the catalog_drift test is not registered")
 endif()
 
-# certs/lixel_k2_ca.crt must be the certificate whose fingerprint the READMEs show.
+# certs/lixel_mqtts_ca.crt must be the certificate whose fingerprint and validity the READMEs show.
 if(LIXEL_OPENSSL)
-  add_test(NAME k2_ca_certificate
-           COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check_k2_ca.sh ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+  add_test(NAME ca_certificate
+           COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/check_ca_certificate.sh ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 else()
-  message(STATUS "openssl not found: the k2_ca_certificate test is not registered")
+  message(STATUS "openssl not found: the ca_certificate test is not registered")
 endif()

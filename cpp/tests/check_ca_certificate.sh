@@ -1,14 +1,15 @@
 #!/bin/bash
-# Checks certs/lixel_k2_ca.crt against the values printed in the READMEs: it must be one PEM
-# certificate, without a private key, with subject and issuer CN=ca and the SHA-256 fingerprint
-# and validity period that cpp/README.md and cpp/README.zh-CN.md show.
+# Checks certs/lixel_mqtts_ca.crt, the CA certificate of the K2 and L3 MQTTS certificates,
+# against the values printed in the READMEs: it must be one PEM certificate, without a private
+# key, with subject and issuer CN=ca and the SHA-256 fingerprint and validity period that
+# cpp/README.md and cpp/README.zh-CN.md show.
 #
-#   check_k2_ca.sh <repository root>
+#   check_ca_certificate.sh <repository root>
 # Needs: openssl.
 set -u
 
 ROOT="${1:?usage: $0 <repository root>}"
-CERT="$ROOT/certs/lixel_k2_ca.crt"
+CERT="$ROOT/certs/lixel_mqtts_ca.crt"
 EXPECTED="D8:CC:A6:CB:FF:C2:4E:95:FC:16:A4:50:66:15:DC:7B:21:8D:C0:BA:9D:4F:48:A8:83:02:CF:C7:9B:D7:AD:54"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
