@@ -24,6 +24,8 @@ What it does
     lio_pcl (LZ4 block in a MqttCompressMsg, 100 points) every 0.2 s; with --license the
     heartbeat carries Features, OpenapiLicenseState and OpenapiLicenseText, with --key only it
     does not
+  - keeps the power-on auto start of device_config (0 at the start): a request with
+    system_config.auto_startup stores it, command_type CT_GET_SYSTEM_CONFIG answers with it
   - runs the scan state machine: AC_START -> starting -> scanning, AC_STOP -> stopping -> standby
 It is not a model of a real device: timings are short and lio_pcl/lio_pose are sent all the time.
 
@@ -69,6 +71,7 @@ class FakeDevice:
         self.args = args
         self.codec = ProtoCodec()
         self.state = SCANNING if args.scenario == "busy" else READY
+        self.auto_startup = 0
         self.lock = threading.Lock()
         self.log_lock = threading.Lock()
         self.stop = threading.Event()
@@ -125,6 +128,8 @@ class FakeDevice:
             return self.send(RSP + name, response_message, rsp)
         if name == "device_info":
             rsp["device_info"] = {"base_info": {"device_sn": "FAKE-0001"}}
+        elif name == "device_config":
+            self.handle_device_config(req, rsp)
         elif name == "modeling":
             if not self.handle_modeling(req, rsp):
                 return
@@ -164,6 +169,13 @@ class FakeDevice:
         if self.args.license == "expired":
             return "openapi license exhausted"
         return "openapi auth error"
+
+    def handle_device_config(self, req, rsp):
+        """Keeps the power-on auto start: a set stores it, a query answers with it."""
+        if req.get("command_type") == "CT_GET_SYSTEM_CONFIG":
+            rsp["system_config"] = {"auto_startup": self.auto_startup}
+        elif "auto_startup" in req.get("system_config", {}):
+            self.auto_startup = req["system_config"]["auto_startup"]
 
     def handle_modeling(self, req, rsp):
         """Updates the state machine. Returns False when the request is not to be answered."""

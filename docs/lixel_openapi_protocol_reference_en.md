@@ -273,6 +273,10 @@ Payload: `openapi.aiot_msgs.DeviceConfigRequest`
 
 ```protobuf
 message DeviceConfigRequest {
+    enum CommandType {
+        CT_CONFIG = 0;            // default (configure the device)
+        CT_GET_SYSTEM_CONFIG = 3; // query the system configuration
+    }
     message TimeConfig {
         sint64 time_secs = 1; // Timestamp (seconds precision)
         string time_zone = 2; // Time zone (e.g. "Asia/Shanghai")
@@ -280,9 +284,18 @@ message DeviceConfigRequest {
     message MainStorageConfig {
         sint32 storage_type = 1; // 0: internal storage, 1: TF card, 2: USB Disk
     }
+    message SystemConfig {
+        // Power-on auto start: the device starts up by itself when power is applied.
+        // Set: 0: default, 1: enable. Takes effect at the next power-on; any other value is an error.
+        // Query (CT_GET_SYSTEM_CONFIG): 0: the device will not start by itself at the next power-on,
+        //   1: it will. A device that does not support it leaves the field out of the response or answers with an error.
+        optional sint32 auto_startup = 4;
+    }
     Header header = 1;
     optional TimeConfig time_config = 4;
     optional MainStorageConfig main_storage_config = 8;
+    optional SystemConfig system_config = 10;
+    CommandType command_type = 15;
 }
 ```
 
@@ -293,10 +306,25 @@ Payload: `openapi.aiot_msgs.DeviceConfigResponse`
 ```protobuf
 message DeviceConfigResponse {
     Header header = 1;
+    oneof config {
+        // WHEN command_type: CT_GET_SYSTEM_CONFIG (currently only auto_startup is returned)
+        DeviceConfigRequest.SystemConfig system_config = 4;
+    }
     // Possible error codes: EC_RequestSuccess, EC_RequestError, EC_ProtoError
     Error error = 15;
 }
 ```
+
+**Power-on auto start.** The Lixel K2, Lixel L2Pro and Lixel L3 can start up by themselves at power-on (when power is applied). Set it with `system_config.auto_startup` of the request and read it back with a query.
+
+| Request | What to send | Result |
+|---------|--------------|--------|
+| Set | `system_config.auto_startup` = `1` (on) or `0` (default) | `EC_Success`. It takes effect at the next power-on and stays until you set it again. |
+| Query | `command_type` = `CT_GET_SYSTEM_CONFIG`, nothing else | `EC_Success`, and `system_config.auto_startup` in the response. |
+
+- Query result: `1` means the device will start by itself at the next power-on, `0` means it will not. The query currently returns `auto_startup` only.
+- `0` is the default. It is not a way to switch off a device that always starts by itself at power-on: such a device accepts `0` and still reports `1`.
+- A value other than `0` or `1`, or a set request that the device cannot carry out, returns an error (`EC_RequestError` or `EC_ProtoError`, depending on the device). On a device that does not have this function a query returns either an error or a response without `system_config`: treat both as "not supported", not as `0`.
 
 ### 3.5 Device Control
 
@@ -1055,6 +1083,10 @@ message DeviceInfoResponse {
  * REQ configures device parameters; when parameters change the device reports them via RPT
  *****************************************************************************/
 message DeviceConfigRequest {
+    enum CommandType {
+        CT_CONFIG = 0;            // default (configure the device)
+        CT_GET_SYSTEM_CONFIG = 3; // query the system configuration
+    }
     message TimeConfig {
         sint64 time_secs = 1; // timestamp (second precision)
         string time_zone = 2; // time zone (e.g. "Asia/Shanghai")
@@ -1062,13 +1094,26 @@ message DeviceConfigRequest {
     message MainStorageConfig {
         sint32 storage_type = 1; // 0: internal storage, 1: TF card, 2: USB Disk
     }
+    message SystemConfig {
+        // Power-on auto start: the device starts up by itself when power is applied.
+        // Set: 0: default, 1: enable. Takes effect at the next power-on; any other value is an error.
+        // Query (CT_GET_SYSTEM_CONFIG): 0: the device will not start by itself at the next power-on,
+        //   1: it will. A device that does not support it leaves the field out of the response or answers with an error.
+        optional sint32 auto_startup = 4;
+    }
     Header header = 1;
     optional TimeConfig time_config = 4;
     optional MainStorageConfig main_storage_config = 8;
+    optional SystemConfig system_config = 10;
+    CommandType command_type = 15;
 }
 
 message DeviceConfigResponse {
     Header header = 1;
+    oneof config {
+        // WHEN command_type: CT_GET_SYSTEM_CONFIG (currently only auto_startup is returned)
+        DeviceConfigRequest.SystemConfig system_config = 4;
+    }
     // Possible error codes: EC_RequestSuccess, EC_RequestError, EC_ProtoError
     Error error = 15;
 }

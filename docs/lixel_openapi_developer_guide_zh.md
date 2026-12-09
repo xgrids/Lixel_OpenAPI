@@ -236,6 +236,15 @@ template = codec.default_json("ModelingRequest")
 设备控制支持的 `ActionCmd`：`AC_USB_MASS`、`AC_USB_ETHER`、`AC_DISK_FORMAT`、
 `AC_POWER_OFF`、`AC_SYSTEM_REBOOT`。
 
+**上电自启动（`device_config`）。** Lixel K2、Lixel L2Pro 和 Lixel L3 可以设置为上电时自行开机。设置用 `system_config.auto_startup`（`1` 开启，`0` 默认），读取用 `command_type` = `CT_GET_SYSTEM_CONFIG`；查询在响应的 `system_config.auto_startup` 里返回结果（`1`：设备下次上电会自行开机）。响应里没有 `system_config`，或返回错误，表示设备不支持。`device_config` 示例两种都能做：
+
+```bash
+python device_config.py --auto-startup 1      # 设置
+python device_config.py --auto-startup get    # 查询
+```
+
+字段、结果和错误情况见协议参考 3.4。
+
 **查询 OpenAPI 授权（`openapi_license`）。** 本 SDK 只使用 `AC_GET_CONFIG`：把请求里的 `action`
 设为 `AC_GET_CONFIG`，设备在响应的 `info` 里返回授权状态和剩余录制分钟。
 

@@ -273,6 +273,10 @@ Payload：`openapi.aiot_msgs.DeviceConfigRequest`
 
 ```protobuf
 message DeviceConfigRequest {
+    enum CommandType {
+        CT_CONFIG = 0;            // default (configure the device)
+        CT_GET_SYSTEM_CONFIG = 3; // query the system configuration
+    }
     message TimeConfig {
         sint64 time_secs = 1; // Timestamp (seconds precision)
         string time_zone = 2; // Time zone (e.g. "Asia/Shanghai")
@@ -280,9 +284,18 @@ message DeviceConfigRequest {
     message MainStorageConfig {
         sint32 storage_type = 1; // 0: internal storage, 1: TF card, 2: USB Disk
     }
+    message SystemConfig {
+        // Power-on auto start: the device starts up by itself when power is applied.
+        // Set: 0: default, 1: enable. Takes effect at the next power-on; any other value is an error.
+        // Query (CT_GET_SYSTEM_CONFIG): 0: the device will not start by itself at the next power-on,
+        //   1: it will. A device that does not support it leaves the field out of the response or answers with an error.
+        optional sint32 auto_startup = 4;
+    }
     Header header = 1;
     optional TimeConfig time_config = 4;
     optional MainStorageConfig main_storage_config = 8;
+    optional SystemConfig system_config = 10;
+    CommandType command_type = 15;
 }
 ```
 
@@ -293,10 +306,25 @@ Payload：`openapi.aiot_msgs.DeviceConfigResponse`
 ```protobuf
 message DeviceConfigResponse {
     Header header = 1;
+    oneof config {
+        // WHEN command_type: CT_GET_SYSTEM_CONFIG (currently only auto_startup is returned)
+        DeviceConfigRequest.SystemConfig system_config = 4;
+    }
     // Possible error codes: EC_RequestSuccess, EC_RequestError, EC_ProtoError
     Error error = 15;
 }
 ```
+
+**上电自启动。** Lixel K2、Lixel L2Pro 和 Lixel L3 可以设置为上电时自行开机（接通电源即启动）。设置用请求里的 `system_config.auto_startup`，读取用查询请求。
+
+| 请求 | 需要发送 | 结果 |
+|------|----------|------|
+| 设置 | `system_config.auto_startup` = `1`（开启）或 `0`（默认） | 返回 `EC_Success`。下次上电时生效，并一直保持到你再次设置。 |
+| 查询 | `command_type` = `CT_GET_SYSTEM_CONFIG`，不带其他字段 | 返回 `EC_Success`，响应里带 `system_config.auto_startup`。 |
+
+- 查询结果：`1` 表示设备下次上电会自行开机，`0` 表示不会。目前查询只返回 `auto_startup`。
+- `0` 是默认值，不是把"上电必自启"的设备关掉的方法：这类设备接受 `0`，查询仍返回 `1`。
+- 取值不是 `0` 或 `1`，或者设备无法执行设置请求，返回错误（`EC_RequestError` 或 `EC_ProtoError`，因设备而异）。没有这个功能的设备收到查询请求，要么返回错误，要么响应里没有 `system_config`：两种情况都表示"不支持"，不能当成 `0`。
 
 ### 3.5 设备控制
 
@@ -1054,6 +1082,10 @@ message DeviceInfoResponse {
  * REQ configures device parameters; when parameters change the device reports them via RPT
  *****************************************************************************/
 message DeviceConfigRequest {
+    enum CommandType {
+        CT_CONFIG = 0;            // default (configure the device)
+        CT_GET_SYSTEM_CONFIG = 3; // query the system configuration
+    }
     message TimeConfig {
         sint64 time_secs = 1; // timestamp (second precision)
         string time_zone = 2; // time zone (e.g. "Asia/Shanghai")
@@ -1061,13 +1093,26 @@ message DeviceConfigRequest {
     message MainStorageConfig {
         sint32 storage_type = 1; // 0: internal storage, 1: TF card, 2: USB Disk
     }
+    message SystemConfig {
+        // Power-on auto start: the device starts up by itself when power is applied.
+        // Set: 0: default, 1: enable. Takes effect at the next power-on; any other value is an error.
+        // Query (CT_GET_SYSTEM_CONFIG): 0: the device will not start by itself at the next power-on,
+        //   1: it will. A device that does not support it leaves the field out of the response or answers with an error.
+        optional sint32 auto_startup = 4;
+    }
     Header header = 1;
     optional TimeConfig time_config = 4;
     optional MainStorageConfig main_storage_config = 8;
+    optional SystemConfig system_config = 10;
+    CommandType command_type = 15;
 }
 
 message DeviceConfigResponse {
     Header header = 1;
+    oneof config {
+        // WHEN command_type: CT_GET_SYSTEM_CONFIG (currently only auto_startup is returned)
+        DeviceConfigRequest.SystemConfig system_config = 4;
+    }
     // Possible error codes: EC_RequestSuccess, EC_RequestError, EC_ProtoError
     Error error = 15;
 }

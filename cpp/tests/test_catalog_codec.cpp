@@ -304,6 +304,52 @@ TEST(Codec, AuthorizationResponseMatchesTheDeviceWireFormat) {
   EXPECT_EQ(req.SerializeAsString(), FromHex("1022"));
 }
 
+TEST(Codec, PowerOnAutoStartMatchesTheDeviceWireFormat) {
+  // Encoded with protoc from the device-side proto; the public proto gives the same bytes.
+  // Set: system_config (field 10) holding auto_startup (field 4, zigzag). Query: command_type
+  // (field 15) = CT_GET_SYSTEM_CONFIG (3).
+  ::openapi::aiot_msgs::DeviceConfigRequest on;
+  on.mutable_system_config()->set_auto_startup(1);
+  EXPECT_EQ(on.SerializeAsString(), FromHex("52022002"));
+  // 0 is sent as well: the field tracks presence, so "set to 0" differs from "not set"
+  ::openapi::aiot_msgs::DeviceConfigRequest off;
+  off.mutable_system_config()->set_auto_startup(0);
+  EXPECT_EQ(off.SerializeAsString(), FromHex("52022000"));
+  ::openapi::aiot_msgs::DeviceConfigRequest query;
+  query.set_command_type(::openapi::aiot_msgs::DeviceConfigRequest::CT_GET_SYSTEM_CONFIG);
+  EXPECT_EQ(query.SerializeAsString(), FromHex("7803"));
+
+  // Responses: error 0x12040001 "success", no header.
+  const struct {
+    const char* hex;
+    bool present;
+    int32_t value;
+  } samples[] = {
+      {"220220027a0f088180909001120773756363657373", true, 1},
+      {"220220007a0f088180909001120773756363657373", true, 0},
+      // a device without the feature leaves system_config out
+      {"7a0f088180909001120773756363657373", false, 0},
+  };
+  for (const auto& sample : samples) {
+    SCOPED_TRACE(sample.hex);
+    const std::string bytes = FromHex(sample.hex);
+    ::openapi::aiot_msgs::DeviceConfigResponse rsp;
+    ASSERT_TRUE(rsp.ParseFromString(bytes));
+    EXPECT_EQ(rsp.has_system_config(), sample.present);
+    EXPECT_EQ(rsp.system_config().has_auto_startup(), sample.present);
+    EXPECT_EQ(rsp.system_config().auto_startup(), sample.value);
+    EXPECT_EQ(rsp.error().code(), kSuccess);
+    EXPECT_EQ(rsp.SerializeAsString(), bytes);
+    std::string json;
+    ASSERT_TRUE(DecodeToJson("DeviceConfigResponse", bytes, &json, false).ok());
+    EXPECT_EQ(json.find("\"auto_startup\":") != std::string::npos, sample.present) << json;
+    EXPECT_EQ(json.find(std::string("\"auto_startup\":") + std::to_string(sample.value)) !=
+                  std::string::npos,
+              sample.present)
+        << json;
+  }
+}
+
 TEST(Codes, SuccessAndStateValuesMatchTheDevice) {
   // Values measured on a Lixel L2Pro and listed in the protocol reference.
   EXPECT_EQ(kSuccess, 302252033u);  // device_info answered with error.code=302252033

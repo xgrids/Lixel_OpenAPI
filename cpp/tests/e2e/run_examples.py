@@ -201,6 +201,33 @@ class NormalDevice(DeviceCase):
         self.assertEqual(cfg["time_zone"], "Asia/Tokyo")
         self.assertTrue(before - 5 <= int(cfg["time_secs"]) <= int(time.time()) + 5, cfg)
 
+    def test_device_config_sets_and_queries_the_power_on_auto_start(self):
+        self.assertOk(self.run_example("device_config", "--auto-startup", "1"))
+        req = self.last_request("device_config")
+        self.assertEqual(req["system_config"], {"auto_startup": 1})
+        self.assertNotIn("time_config", req)
+        self.assertEqual(req["command_type"], "CT_CONFIG")
+
+        out, _ = self.assertOk(self.run_example("device_config", "--auto-startup", "get"))
+        req = self.last_request("device_config")
+        self.assertEqual(req["command_type"], "CT_GET_SYSTEM_CONFIG")
+        self.assertNotIn("system_config", req)
+        self.assertNotIn("time_config", req)
+        self.assertIn('"auto_startup": 1', out)
+
+        # 0 is a value, not "absent": the request carries it and the query returns it
+        self.assertOk(self.run_example("device_config", "--auto-startup", "0"))
+        self.assertEqual(self.last_request("device_config")["system_config"], {"auto_startup": 0})
+        out, _ = self.assertOk(self.run_example("device_config", "--auto-startup", "get"))
+        self.assertIn('"auto_startup": 0', out)
+
+    def test_device_config_refuses_a_bad_auto_start_value_without_sending(self):
+        sent = len(self.requests("device_config"))
+        rc, _, err = self.run_example("device_config", "--auto-startup", "2")
+        self.assertEqual(rc, 2, err)
+        self.assertIn("--auto-startup", err)
+        self.assertEqual(len(self.requests("device_config")), sent)
+
     def test_set_ntrip_profile_keeps_quotes_and_backslashes_in_values(self):
         password = 'p"a\\ss \u00fc'
         self.assertOk(self.run_example(
@@ -638,9 +665,11 @@ class DeafToStop(DeviceCase):
 
 def ensure_generated_python_messages(python_dir):
     """The fake device imports the Python protobuf module, which is generated and not checked in
-    (see .gitignore). Generate it when it is missing, the same way the Python quick start does."""
+    (see .gitignore). Generate it when it is missing or older than the proto, the same way the
+    Python quick start does."""
     generated = os.path.join(python_dir, "src", "proto_gen", "openapi", "aiot_msgs_pb2.py")
-    if os.path.exists(generated):
+    proto = os.path.join(python_dir, "..", "proto", "openapi", "aiot_msgs.proto")
+    if os.path.exists(generated) and os.path.getmtime(generated) >= os.path.getmtime(proto):
         return
     script = os.path.join(python_dir, "src", "generate_proto.py")
     done = subprocess.run([sys.executable, script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

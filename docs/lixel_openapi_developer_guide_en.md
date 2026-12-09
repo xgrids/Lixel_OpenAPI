@@ -259,6 +259,15 @@ The realtime point cloud `MqttCompressMsg` needs a second decompress/decode:
 Device control supported `ActionCmd`: `AC_USB_MASS`, `AC_USB_ETHER`,
 `AC_DISK_FORMAT`, `AC_POWER_OFF`, `AC_SYSTEM_REBOOT`.
 
+**Power-on auto start (`device_config`).** The Lixel K2, Lixel L2Pro and Lixel L3 can start up by themselves at power-on. Set it with `system_config.auto_startup` (`1` on, `0` default) and read it with `command_type` = `CT_GET_SYSTEM_CONFIG`; the query returns `system_config.auto_startup` (`1`: the device will start by itself at the next power-on). A response without `system_config`, or an error response, means the device does not support it. The `device_config` examples do both:
+
+```bash
+python device_config.py --auto-startup 1      # set
+python device_config.py --auto-startup get    # query
+```
+
+Fields, results and error cases: protocol reference 3.4.
+
 **Query OpenAPI authorization (`openapi_license`).** This SDK uses `AC_GET_CONFIG` only: set
 `action` of the request to `AC_GET_CONFIG`, and the device returns the authorization state and
 the remaining recording minutes in `info` of the response.

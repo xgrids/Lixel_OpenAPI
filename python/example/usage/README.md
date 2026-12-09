@@ -48,7 +48,7 @@ Exit codes of `modeling.py`: `0` success, `1` timeout while starting or stopping
 
 ### Device management (request-response)
 - `device_info.py` -- query device info
-- `device_config.py` -- configure device time/storage
+- `device_config.py` -- configure device time/storage; set or query the power-on auto start (`--auto-startup 1|0|get`)
 - `device_control.py` -- device control (USB drive/Ethernet/power off/reboot, etc.)
 - `openapi_license.py` -- query the OpenAPI authorization state and remaining minutes
 
