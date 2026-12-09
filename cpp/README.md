@@ -9,7 +9,7 @@ Both use the **same MQTT topics and the same protobuf definition**
 > 中文版见 [README.zh-CN.md](README.zh-CN.md)。
 
 ## Status
-**Released: 2.0.0, Linux only.** The client library and the 18 command line examples are implemented:
+**Released: 2.0.1, Linux only.** The client library and the 18 command line examples are implemented:
 connect over MQTT or MQTTS, request/response, subscriptions, JSON conversion, point cloud
 decoding and the scan flow. There is no `install` or CMake package export yet: use it with
 `add_subdirectory` (see below).
@@ -17,7 +17,10 @@ decoding and the scan flow. There is no `install` or CMake package export yet: u
 What has been verified, and what has not. The table below is the record made for 1.1.x, with one
 addition for 2.0.0: the tests against an L3. For 2.0.0 the build and the full `ctest` run
 (including `broker_integration` and `examples_e2e`, which now also cover devices that need no key)
-have also been repeated; the AddressSanitizer run and the L2Pro test have not.
+have also been repeated; the AddressSanitizer run and the L2Pro test have not. For 2.0.1 the build
+and the full `ctest` run (99 tests, CMake 3.22.1, GCC 11.4.0, including `broker_integration` and
+`examples_e2e`) pass. The power-on auto start of `device_config` is covered by the device wire
+bytes test (`Codec.PowerOnAutoStartMatchesTheDeviceWireFormat`) and by `examples_e2e`.
 
 | Verified | How |
 |----------|-----|
@@ -237,7 +240,7 @@ it off or format the disk.
 | `test_pointcloud` | 16 | frames made by the Python side, damaged and random input |
 | `test_scan` | 24 | the scan flow against a scripted device |
 | `test_broker` (as `broker_integration`) | 31 | the MQTT layer against Mosquitto, plain and TLS, including a listener with a K2-like certificate |
-| `tests/e2e/run_examples.py` (as `examples_e2e`) | 59 | the 18 examples against a fake device |
+| `tests/e2e/run_examples.py` (as `examples_e2e`) | 61 | the 18 examples against a fake device |
 | `catalog_drift` | 1 | the C++ table equals the Python catalog (`tools/catalog_tool.py check`) |
 | `ca_certificate` | 1 | `certs/lixel_mqtts_ca.crt` holds no private key and has the subject, validity and fingerprint shown above (`tests/check_ca_certificate.sh`) |
 

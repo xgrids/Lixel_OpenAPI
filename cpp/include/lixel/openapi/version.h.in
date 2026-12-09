@@ -9,7 +9,7 @@
 namespace lixel {
 namespace openapi {
 
-// Version of this library, for example "2.0.0".
+// Version of this library, for example "2.0.1".
 const char* VersionString() noexcept;
 
 // protobuf release this library was built against, for example "3.21.12".

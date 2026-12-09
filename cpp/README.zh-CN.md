@@ -9,12 +9,14 @@
 > English version: [README.md](README.md)。
 
 ## 当前状态
-**已发布：2.0.0，仅支持 Linux。**客户端库和 18 个命令行示例已实现：MQTT/MQTTS 连接、请求/响应、订阅、JSON 转换、
+**已发布：2.0.1，仅支持 Linux。**客户端库和 18 个命令行示例已实现：MQTT/MQTTS 连接、请求/响应、订阅、JSON 转换、
 点云解码、扫描流程。目前没有 `install` 和 CMake 包导出，使用方式见下文的 `add_subdirectory`。
 
 已验证与未验证。下表是 1.1.x 时留下的记录，另加 2.0.0 新增的对 L3 的测试。对 2.0.0 还重复了构建和
 完整的 `ctest`（包括现在也覆盖不需要 Key 的设备的 `broker_integration` 和 `examples_e2e`）；没有重做
-AddressSanitizer 运行和 L2Pro 测试。
+AddressSanitizer 运行和 L2Pro 测试。对 2.0.1 又重复了一次构建和完整的 `ctest`（99 项，CMake 3.22.1、
+GCC 11.4.0，包含 `broker_integration` 和 `examples_e2e`）全部通过。`device_config` 的上电自启动由设备线上
+字节测试（`Codec.PowerOnAutoStartMatchesTheDeviceWireFormat`）和 `examples_e2e` 覆盖。
 
 | 已验证 | 方式 |
 |--------|------|
@@ -212,7 +214,7 @@ CA 校验确认设备出示的是该 CA 签发的证书，不能区分具体是�
 | `test_pointcloud` | 16 | Python 一侧生成的帧、损坏和随机输入 |
 | `test_scan` | 24 | 对脚本化设备的扫描流程 |
 | `test_broker`（`broker_integration`） | 31 | MQTT 层对 Mosquitto，明文与 TLS，含一个使用仿 K2 证书的 listener |
-| `tests/e2e/run_examples.py`（`examples_e2e`） | 59 | 18 个示例对假设备 |
+| `tests/e2e/run_examples.py`（`examples_e2e`） | 61 | 18 个示例对假设备 |
 | `catalog_drift` | 1 | C++ 接口表与 Python 目录一致（`tools/catalog_tool.py check`） |
 | `ca_certificate` | 1 | `certs/lixel_mqtts_ca.crt` 不含私钥，主题、有效期和指纹与上文一致（`tests/check_ca_certificate.sh`） |
 

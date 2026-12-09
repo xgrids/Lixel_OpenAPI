@@ -21,7 +21,7 @@ Lixel_OpenAPI/
 |---|---|---|
 | What you get | 18 example scripts, a reusable client library | A client library and the same 18 examples as command line programs |
 | Platforms | Linux | Linux |
-| Status | Released: 2.0.0 | Released: 2.0.0 (what has been verified is listed in its README) |
+| Status | Released: 2.0.1 | Released: 2.0.1 (what has been verified is listed in its README) |
 | Start here | [python/README.md](python/README.md) | [cpp/README.md](cpp/README.md) |
 
 Both talk to the device with the same MQTT topics and the same protobuf definition
@@ -39,6 +39,16 @@ The system libraries it needs (`libxcb-cursor0` and other Qt runtime libraries) 
 - [`docs/lixel_openapi_developer_guide_zh.md`](docs/lixel_openapi_developer_guide_zh.md) — developer guide (Chinese)
 - [`docs/lixel_openapi_protocol_reference_en.md`](docs/lixel_openapi_protocol_reference_en.md) — protocol reference (English)
 - [`docs/lixel_openapi_protocol_reference_zh.md`](docs/lixel_openapi_protocol_reference_zh.md) — protocol reference (Chinese)
+
+## What changes in 2.0.1
+
+The `device_config` request can set and query the power-on auto start of the Lixel K2, Lixel L2Pro
+and Lixel L3: `system_config.auto_startup` sets it, `command_type` = `CT_GET_SYSTEM_CONFIG` reads it
+(section 3.4 of the protocol reference: [English](docs/lixel_openapi_protocol_reference_en.md),
+[中文](docs/lixel_openapi_protocol_reference_zh.md)). The Python and C++ `device_config` examples do
+both with `--auto-startup 1|0|get`. The change only adds fields: a request that does not use them is
+encoded as before, so programs written for 2.0.0 need no change. It passes the unit test with the
+device wire bytes and the end-to-end tests against a fake device (see [cpp/README.md](cpp/README.md)).
 
 ## What changes in 2.0.0
 

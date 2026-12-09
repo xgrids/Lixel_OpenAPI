@@ -21,7 +21,7 @@ Lixel_OpenAPI/
 |---|---|---|
 | 提供内容 | 18 个示例脚本、可复用客户端库 | 客户端库，以及同样的 18 个示例（命令行程序） |
 | 平台 | Linux | Linux |
-| 状态 | 已发布：2.0.0 | 已发布：2.0.0（验证情况见其 README） |
+| 状态 | 已发布：2.0.1 | 已发布：2.0.1（验证情况见其 README） |
 | 从这里开始 | [python/README.zh-CN.md](python/README.zh-CN.md) | [cpp/README.zh-CN.md](cpp/README.zh-CN.md) |
 
 两种方式使用同一套 MQTT 主题和同一份 protobuf 定义
@@ -37,6 +37,15 @@ Ubuntu 20.04 / 22.04 / 24.04（x86_64）上，并把 Python 客户端库作为�
 - [`docs/lixel_openapi_developer_guide_zh.md`](docs/lixel_openapi_developer_guide_zh.md) —— 开发者指南（中文）
 - [`docs/lixel_openapi_protocol_reference_en.md`](docs/lixel_openapi_protocol_reference_en.md) —— 协议参考（英文）
 - [`docs/lixel_openapi_protocol_reference_zh.md`](docs/lixel_openapi_protocol_reference_zh.md) —— 协议参考（中文）
+
+## 2.0.1 的变化
+
+`device_config` 请求可以设置和查询 Lixel K2、Lixel L2Pro 和 Lixel L3 的上电自启动：用
+`system_config.auto_startup` 设置，用 `command_type` = `CT_GET_SYSTEM_CONFIG` 读取（协议参考 3.4 节：
+[English](docs/lixel_openapi_protocol_reference_en.md)、[中文](docs/lixel_openapi_protocol_reference_zh.md)）。
+Python 和 C++ 的 `device_config` 示例用 `--auto-startup 1|0|get` 两种都能做。这次只增加字段：不用新字段的
+请求编码和以前一样，为 2.0.0 编写的程序无需修改。设备线上字节的单元测试和对假设备的端到端测试均已通过
+（见 [cpp/README.zh-CN.md](cpp/README.zh-CN.md)）。
 
 ## 2.0.0 的变化
 
