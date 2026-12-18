@@ -66,7 +66,6 @@ GROUP_SCAN = "Scan Mapping"
 GROUP_POINT = "Point Management"
 GROUP_PROJECT = "Project Management"
 GROUP_RTK = "RTK / Ntrip"
-GROUP_DATA = "Data Processing"
 
 
 def _req(topic: str, msg: str) -> Endpoint:
@@ -299,20 +298,6 @@ INTERFACES: list[ApiInterface] = [
         notes="rtk_register_code / rtk_control_mode apply to the L2PS1 model only.",
     ),
 
-    # ==================== Data Processing ====================
-    ApiInterface(
-        key="data_unpack",
-        name="Data unpack",
-        group=GROUP_DATA,
-        description="Unpack the project's xbin data and periodically report the "
-                    "unpack progress.",
-        request=_req("lixel/application/request/data_unpack", "DataUnpackRequest"),
-        response=_rsp("lixel/application/response/data_unpack", "DataUnpackResponse"),
-        report=_rpt("lixel/application/report/data_unpack", "DataUnpackReport"),
-        notes="data_source currently supports XBIN_DATA; if data_topics is "
-              "omitted, everything is unpacked. Note: the data processing "
-              "(unpack) feature is supported on some devices only.",
-    ),
 ]
 
 

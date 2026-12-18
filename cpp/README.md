@@ -9,7 +9,7 @@ Both use the **same MQTT topics and the same protobuf definition**
 > 中文版见 [README.zh-CN.md](README.zh-CN.md)。
 
 ## Status
-**Released: 2.0.0, Linux only.** The client library and the 19 command line examples are implemented:
+**Released: 2.0.0, Linux only.** The client library and the 18 command line examples are implemented:
 connect over MQTT or MQTTS, request/response, subscriptions, JSON conversion, point cloud
 decoding and the scan flow. There is no `install` or CMake package export yet: use it with
 `add_subdirectory` (see below).
@@ -23,14 +23,14 @@ have also been repeated; the AddressSanitizer run and the L2Pro test have not.
 |----------|-----|
 | Library logic, 91 cases | unit tests with a fake transport, including a stress test, also run under AddressSanitizer |
 | MQTT layer, plain and TLS | tests against a throw-away Mosquitto broker |
-| The 19 examples | end-to-end tests against a fake device played by the Python client side, plain and TLS, including exit codes and Ctrl-C |
+| The 18 examples | end-to-end tests against a fake device played by the Python client side, plain and TLS, including exit codes and Ctrl-C |
 | A real device | one Lixel L2Pro: read-only examples, a full scan during which 42 point cloud frames were decoded without error, and an interrupted scan |
 | TLS against a real device (2.0.0) | one Lixel L3 on port 8883, with the `device_info` example: without `--ca-file`, and with `--ca-file certs/lixel_mqtts_ca.crt` but without `--no-verify-hostname`, the handshake is refused; with `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname` and with `--insecure` it succeeds; the server certificate or the system CA bundle as `--ca-file` is refused |
 | Read-only examples over MQTTS on a real device (2.0.0) | the same L3, which holds no OpenAPI authorization (`state` `none`), with `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname`. Without `--key`: `openapi_license` answered with success; `device_info`, `modeling_status`, `project_list`, `get_ntrip_profile` and `get_rtk_advance` were refused with `EC_ProtoError` (`openapi auth error`) and exit status 3; `heartbeat` and `device_status` received reports during 8 s; `system_error` and `lio_pose` subscribed without error and received no message during 8 s, with the device in standby. The subscriptions were run without `--key` only. With a valid OpenAPI Key, the request/response examples: `device_info`, `project_list`, `get_ntrip_profile`, `get_rtk_advance` and `openapi_license` answered with success; `modeling_status` answered `EC_RequestError` (`not scanning`), as the device was in standby |
 
 | Not verified | |
 |--------------|---|
-| Examples that change the device (`device_control`, `device_config`, `modeling`, `data_unpack`, `set_ntrip_profile`, `set_rtk_advance`, `control_point`, `measure_point`) over MQTTS on a real device | not run |
+| Examples that change the device (`device_control`, `device_config`, `modeling`, `set_ntrip_profile`, `set_rtk_advance`, `control_point`, `measure_point`) over MQTTS on a real device | not run |
 | `lio_pcl` over MQTTS on a real device | not run |
 | A device with an active OpenAPI authorization | not tested |
 | `--ca-file` with `--no-verify-hostname` against a K2 device | not tested |
@@ -78,7 +78,7 @@ the tested machine (Ubuntu 22.04).
 | `LIXEL_OPENAPI_PAHO_PROVIDER` | `FETCH`, `SYSTEM` | `FETCH` | `SYSTEM` uses `libpaho-mqtt-dev`; its version differs from the one the device builds against and is not tested |
 | `LIXEL_OPENAPI_SANITIZER` | empty, `address`, `thread`, `undefined` | empty | sanitizer for this project's own targets |
 | `LIXEL_OPENAPI_BUILD_TESTS` | `ON`, `OFF` | `ON` when this is the top-level project | build the tests |
-| `LIXEL_OPENAPI_BUILD_EXAMPLES` | `ON`, `OFF` | `ON` when this is the top-level project | build the 19 examples |
+| `LIXEL_OPENAPI_BUILD_EXAMPLES` | `ON`, `OFF` | `ON` when this is the top-level project | build the 18 examples |
 | `LIXEL_E2E_PYTHON` | path | empty | a Python with `paho-mqtt`, `protobuf`, `grpcio-tools` and `lz4` (`pip install -r python/requirements.txt lz4`); when set, the `examples_e2e` test is registered. It generates the Python message module on its first run |
 
 Ubuntu 22.04 ships protobuf 3.12.4. It can build this project with
@@ -123,7 +123,7 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
 | `scan.h` | `RunScan`: start a scan, wait until the device scans, stop it, wait for standby |
 | `pointcloud.h` | `DecodePointCloud`: the `lio_pcl` payload to scaled points |
 | `codec.h` | message by name, protobuf to and from JSON |
-| `catalog.h` | the table of 19 interfaces and their 36 topics |
+| `catalog.h` | the table of 18 interfaces and their 33 topics |
 | `codes.h`, `result.h` | device status codes, `Result` and `Errc` |
 
 How it differs from the Python client, on purpose:
@@ -219,7 +219,7 @@ Common options: `--host` (default `192.168.55.1`), `--port`, `--tls`, `--usernam
 (`modeling`: the device was not in standby), 3 the device answered with an error code (the answer is
 printed anyway), 130 interrupted. `modeling` has more exit codes, listed in its source header.
 
-The 19 examples: `control_point`, `data_unpack`, `device_config`, `device_control`, `device_info`,
+The 18 examples: `control_point`, `device_config`, `device_control`, `device_info`,
 `device_status`, `get_ntrip_profile`, `get_rtk_advance`, `heartbeat`, `lio_pcl`, `lio_pose`,
 `measure_point`, `modeling`, `modeling_status`, `openapi_license`, `project_list`,
 `set_ntrip_profile`, `set_rtk_advance`, `system_error`. `device_control`, `device_config`, `set_ntrip_profile`,
@@ -237,7 +237,7 @@ it off or format the disk.
 | `test_pointcloud` | 16 | frames made by the Python side, damaged and random input |
 | `test_scan` | 24 | the scan flow against a scripted device |
 | `test_broker` (as `broker_integration`) | 31 | the MQTT layer against Mosquitto, plain and TLS, including a listener with a K2-like certificate |
-| `tests/e2e/run_examples.py` (as `examples_e2e`) | 61 | the 19 examples against a fake device |
+| `tests/e2e/run_examples.py` (as `examples_e2e`) | 59 | the 18 examples against a fake device |
 | `catalog_drift` | 1 | the C++ table equals the Python catalog (`tools/catalog_tool.py check`) |
 | `ca_certificate` | 1 | `certs/lixel_mqtts_ca.crt` holds no private key and has the subject, validity and fingerprint shown above (`tests/check_ca_certificate.sh`) |
 
@@ -249,7 +249,7 @@ cpp/
 ├── cmake/                     # dependency resolution, proto generation, sanitizers
 ├── include/lixel/openapi/     # public headers (namespace lixel::openapi)
 ├── src/
-├── examples/                  # the 19 command line examples and their shared helpers
+├── examples/                  # the 18 command line examples and their shared helpers
 ├── tools/catalog_tool.py      # generates and checks the interface table
 └── tests/                     # GoogleTest tests; broker/ and e2e/ hold the scripts that need a broker
 ```

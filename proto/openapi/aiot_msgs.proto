@@ -722,35 +722,6 @@ message SystemErrorReport {
 }
 
 /******************************************************************************
- | type | topic                                      | payload
- | REQ  | lixel/application/request/data_unpack      | DataUnpackRequest
- | RSP  | lixel/application/response/data_unpack     | DataUnpackResponse
- | RPT  | lixel/application/report/data_unpack       | DataUnpackReport
- * notes:
- * Data unpack request
- *****************************************************************************/
-message DataUnpackRequest {
-    enum DataSource {
-        XBIN_DATA = 0; // xbin data
-    }
-    Header header = 1;
-    string project_name = 2;    // project name
-    DataSource data_source = 3; // data source
-    repeated string data_topics = 4; // data topics (if unspecified, unpack all data by default)
-    optional string data_ouputdir = 5; // data output directory name (relative to the project directory)
-}
-
-message DataUnpackResponse {
-    Header header = 1;
-    Error error = 15;
-}
-
-message DataUnpackReport {
-    Header header = 1;
-    sint32 progress = 2; // unpack progress (0~100)
-    Error error = 15;    // unpack status
-}
-/******************************************************************************
  | type | topic                                          | payload
  | REQ  | lixel/application/request/openapi_license      | OpenapiLicenseRequest
  | RSP  | lixel/application/response/openapi_license     | OpenapiLicenseResponse

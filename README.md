@@ -9,7 +9,7 @@ MQTT with protobuf messages. Use it from **Python** or from **C++**.
 Lixel_OpenAPI/
 ├── python/     Python: example scripts and a reusable client library
 ├── xpanel/     OpenAPI-XPanel GUI (Linux only)
-├── cpp/        C++:    client library and 19 examples
+├── cpp/        C++:    client library and 18 examples
 ├── proto/      Shared: the protobuf definition both of them use
 ├── certs/      Shared: CA certificates of the devices, for TLS verification
 └── docs/       Shared: developer guide and protocol reference
@@ -19,7 +19,7 @@ Lixel_OpenAPI/
 
 | | **[Python](python/README.md)** | **[C++](cpp/README.md)** |
 |---|---|---|
-| What you get | 19 example scripts, a reusable client library | A client library and the same 19 examples as command line programs |
+| What you get | 18 example scripts, a reusable client library | A client library and the same 18 examples as command line programs |
 | Platforms | Linux | Linux |
 | Status | Released: 2.0.0 | Released: 2.0.0 (what has been verified is listed in its README) |
 | Start here | [python/README.md](python/README.md) | [cpp/README.md](cpp/README.md) |

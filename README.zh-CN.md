@@ -9,7 +9,7 @@
 Lixel_OpenAPI/
 ├── python/     Python：示例脚本与可复用客户端库
 ├── xpanel/     OpenAPI-XPanel 图形界面（仅 Linux）
-├── cpp/        C++：   客户端库与 19 个示例
+├── cpp/        C++：   客户端库与 18 个示例
 ├── proto/      共用：  两种方式都使用的 protobuf 定义
 ├── certs/      共用：  设备的 CA 证书，用于 TLS 校验
 └── docs/       共用：  开发者指南与协议参考
@@ -19,7 +19,7 @@ Lixel_OpenAPI/
 
 | | **[Python](python/README.zh-CN.md)** | **[C++](cpp/README.zh-CN.md)** |
 |---|---|---|
-| 提供内容 | 19 个示例脚本、可复用客户端库 | 客户端库，以及同样的 19 个示例（命令行程序） |
+| 提供内容 | 18 个示例脚本、可复用客户端库 | 客户端库，以及同样的 18 个示例（命令行程序） |
 | 平台 | Linux | Linux |
 | 状态 | 已发布：2.0.0 | 已发布：2.0.0（验证情况见其 README） |
 | 从这里开始 | [python/README.zh-CN.md](python/README.zh-CN.md) | [cpp/README.zh-CN.md](cpp/README.zh-CN.md) |

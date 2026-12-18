@@ -342,18 +342,6 @@
         <source>rtk_register_code / rtk_control_mode apply to the L2PS1 model only.</source>
         <translation>rtk_register_code / rtk_control_mode 仅 L2PS1 机型适用。</translation>
     </message>
-    <message>
-        <source>Data unpack</source>
-        <translation>数据解包</translation>
-    </message>
-    <message>
-        <source>Unpack the project&apos;s xbin data and periodically report the unpack progress.</source>
-        <translation>对工程 xbin 数据进行解包，并周期上报解包进度。</translation>
-    </message>
-    <message>
-        <source>data_source currently supports XBIN_DATA; if data_topics is omitted, everything is unpacked. Note: the data processing (unpack) feature is supported on some devices only.</source>
-        <translation>data_source 目前支持 XBIN_DATA；未指定 data_topics 则解包全部。注意：数据处理（解包）功能仅部分设备支持。</translation>
-    </message>
 </context>
 <context>
     <name>SubscribePanel</name>

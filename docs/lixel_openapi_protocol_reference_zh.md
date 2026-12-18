@@ -153,11 +153,11 @@ Lixel 设备与 APP 之间的 BLE 网络配置流程如下：
 | `none`（固件支持授权，设备没有授权） | `error.code` 为 `EC_ProtoError`，`error.desc` 为 `openapi auth error`。 |
 | 早期 Key 方案（固件不支持授权） | `error.code` 为 `EC_ProtoError`，`error.desc` 为 `openapi auth error`，响应中不含业务数据。Key 由 XGRIDS 提供。 |
 
-开发指南第 4 节列出的 13 个请求/响应接口（不含 `openapi_license`，它不检查 Key，见 3.9 节）都按此处理，`device_info` 也不例外。Lixel L2Pro 没有 `data_unpack` 主题，带不带 Key 都没有响应。
+开发指南第 4 节列出的 12 个请求/响应接口（不含 `openapi_license`，它不检查 Key，见 3.8 节）都按此处理，`device_info` 也不例外。
 
 如何判断设备属于哪一行：见 3.1 节心跳里的 `Features` 与 `OpenapiLicenseState` 字段。客户端有有效 Key 时可以一直发送，因为每一类设备都接受它；没有 Key 时就不发送。
 
-授权由 XGRIDS 授予，本 SDK 不能授予或安装授权。授权状态从心跳读取（3.1 节），授权码和剩余分钟用 `openapi_license` 查询（3.9 节）。只有不带 Key 的 `modeling` 请求（`AC_START`）开始的录制才会计量，规则见开发指南 2.2 节。
+授权由 XGRIDS 授予，本 SDK 不能授予或安装授权。授权状态从心跳读取（3.1 节），授权码和剩余分钟用 `openapi_license` 查询（3.8 节）。只有不带 Key 的 `modeling` 请求（`AC_START`）开始的录制才会计量，规则见开发指南 2.2 节。
 
 ```protobuf
 message Header {
@@ -384,51 +384,7 @@ message SystemErrorReport {
 }
 ```
 
-### 3.8 数据解包
-
-> ⚠️ **注意：** 数据解包功能仅由**特定型号、特定固件版本的设备**支持。使用前，请通过心跳上报（`ProtocolVersion`）或设备信息请求（`DeviceInfoResponse.device_info.base_info`）查询设备固件版本，并向 XGRIDS 确认目标型号/固件是否支持该功能。在不支持的型号或固件版本上，该请求将不会生效。Lixel L2Pro 没有数据解包接口：带不带 Key 都不会响应该请求。
-
-**数据解包请求（Data unpack request）** —— QoS: 0；发布者：APP；订阅者：Lixel 设备
-Topic：`lixel/application/request/data_unpack`
-Payload：`openapi.aiot_msgs.DataUnpackRequest`
-
-```protobuf
-message DataUnpackRequest {
-    enum DataSource {
-        XBIN_DATA = 0; // xbin data
-    }
-    Header header = 1;
-    string project_name = 2;            // Project name
-    DataSource data_source = 3;         // Data source
-    repeated string data_topics = 4;    // Data topics (if unspecified, unpack all data by default)
-    optional string data_ouputdir = 5;  // Data output directory name (relative to the project directory)
-}
-```
-
-**数据解包响应（Data unpack response）** —— QoS: 0；发布者：Lixel 设备；订阅者：APP
-Topic：`lixel/application/response/data_unpack`
-Payload：`openapi.aiot_msgs.DataUnpackResponse`
-
-```protobuf
-message DataUnpackResponse {
-    Header header = 1;
-    Error error = 15;
-}
-```
-
-**数据解包进度上报（Data unpack progress report）** —— QoS: 0；发布者：Lixel 设备；订阅者：APP
-Topic：`lixel/application/report/data_unpack`
-Payload：`openapi.aiot_msgs.DataUnpackReport`
-
-```protobuf
-message DataUnpackReport {
-    Header header = 1;
-    sint32 progress = 2; // Unpack progress (0~100)
-    Error error = 15;    // Unpack status
-}
-```
-
-### 3.9 授权查询
+### 3.8 授权查询
 
 > ⚠️ **注意：** 只有心跳 `Features` 含 `"openapi_license"` 的设备有这个主题（见 3.1 节）。早期 Key 方案的设备不会响应，请求会超时，不是错误响应。
 
@@ -1470,35 +1426,6 @@ message SystemErrorReport {
     Error error = 15;
 }
 
-/******************************************************************************
- | type | topic                                      | payload
- | REQ  | lixel/application/request/data_unpack      | DataUnpackRequest
- | RSP  | lixel/application/response/data_unpack     | DataUnpackResponse
- | RPT  | lixel/application/report/data_unpack       | DataUnpackReport
- * notes:
- * Data unpack request
- *****************************************************************************/
-message DataUnpackRequest {
-    enum DataSource {
-        XBIN_DATA = 0; // xbin data
-    }
-    Header header = 1;
-    string project_name = 2;    // project name
-    DataSource data_source = 3; // data source
-    repeated string data_topics = 4; // data topics (if unspecified, unpack all data by default)
-    optional string data_ouputdir = 5; // data output directory name (relative to the project directory)
-}
-
-message DataUnpackResponse {
-    Header header = 1;
-    Error error = 15;
-}
-
-message DataUnpackReport {
-    Header header = 1;
-    sint32 progress = 2; // unpack progress (0~100)
-    Error error = 15;    // unpack status
-}
 /******************************************************************************
  | type | topic                                          | payload
  | REQ  | lixel/application/request/openapi_license      | OpenapiLicenseRequest

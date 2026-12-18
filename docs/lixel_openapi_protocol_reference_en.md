@@ -153,11 +153,11 @@ The BLE network-configuration flow between the Lixel device and the APP is as fo
 | `none` (the firmware supports authorization, the device has none) | `error.code` = `EC_ProtoError`, `error.desc` = `openapi auth error`. |
 | Earlier key-based scheme (the firmware does not support authorization) | `error.code` = `EC_ProtoError`, `error.desc` = `openapi auth error`, and no business data. The key is provided by XGRIDS. |
 
-The 13 request/response interfaces listed in section 4 of the developer guide (not counting `openapi_license`, which does not check the key; see 3.9), `device_info` included, behave this way. The Lixel L2Pro has no `data_unpack` topic; it does not respond to it, with or without a key.
+The 12 request/response interfaces listed in section 4 of the developer guide (not counting `openapi_license`, which does not check the key; see 3.8), `device_info` included, behave this way.
 
 How to tell which row applies to a device: see the `Features` and `OpenapiLicenseState` fields of the heartbeat in section 3.1. A client that has a valid key may always send it, because every kind of device accepts it; a client without a key sends none.
 
-The authorization is granted by XGRIDS; this SDK cannot grant or install it, and reads the authorization state from the heartbeat (section 3.1); the authorization code and the remaining minutes are queried with `openapi_license` (section 3.9). Only a recording started by a `modeling` request with `AC_START` that carries no key is metered; see section 2.2 of the developer guide for the rules.
+The authorization is granted by XGRIDS; this SDK cannot grant or install it, and reads the authorization state from the heartbeat (section 3.1); the authorization code and the remaining minutes are queried with `openapi_license` (section 3.8). Only a recording started by a `modeling` request with `AC_START` that carries no key is metered; see section 2.2 of the developer guide for the rules.
 
 ```protobuf
 message Header {
@@ -384,51 +384,7 @@ message SystemErrorReport {
 }
 ```
 
-### 3.8 Data Unpack
-
-> ⚠️ **Note:** The data unpack feature is only supported by **specific device models running specific firmware versions**. Before using it, query the device firmware version via the heartbeat report (`ProtocolVersion`) or the device info request (`DeviceInfoResponse.device_info.base_info`), and confirm with XGRIDS whether the target model/firmware supports this feature. On unsupported models or firmware versions, the request will not take effect. The Lixel L2Pro has no data unpack interface: it does not respond to this request, with or without a key.
-
-**Data unpack request** — QoS: 0; Publisher: APP; Subscriber: Lixel Device
-Topic: `lixel/application/request/data_unpack`
-Payload: `openapi.aiot_msgs.DataUnpackRequest`
-
-```protobuf
-message DataUnpackRequest {
-    enum DataSource {
-        XBIN_DATA = 0; // xbin data
-    }
-    Header header = 1;
-    string project_name = 2;            // Project name
-    DataSource data_source = 3;         // Data source
-    repeated string data_topics = 4;    // Data topics (if unspecified, unpack all data by default)
-    optional string data_ouputdir = 5;  // Data output directory name (relative to the project directory)
-}
-```
-
-**Data unpack response** — QoS: 0; Publisher: Lixel Device; Subscriber: APP
-Topic: `lixel/application/response/data_unpack`
-Payload: `openapi.aiot_msgs.DataUnpackResponse`
-
-```protobuf
-message DataUnpackResponse {
-    Header header = 1;
-    Error error = 15;
-}
-```
-
-**Data unpack progress report** — QoS: 0; Publisher: Lixel Device; Subscriber: APP
-Topic: `lixel/application/report/data_unpack`
-Payload: `openapi.aiot_msgs.DataUnpackReport`
-
-```protobuf
-message DataUnpackReport {
-    Header header = 1;
-    sint32 progress = 2; // Unpack progress (0~100)
-    Error error = 15;    // Unpack status
-}
-```
-
-### 3.9 Authorization Query
+### 3.8 Authorization Query
 
 > ⚠ **Note:** Only a device whose heartbeat `Features` contains `"openapi_license"` has this topic (see 3.1). A device on the earlier key-based scheme does not respond; the request times out instead of returning an error response.
 
@@ -1471,35 +1427,6 @@ message SystemErrorReport {
     Error error = 15;
 }
 
-/******************************************************************************
- | type | topic                                      | payload
- | REQ  | lixel/application/request/data_unpack      | DataUnpackRequest
- | RSP  | lixel/application/response/data_unpack     | DataUnpackResponse
- | RPT  | lixel/application/report/data_unpack       | DataUnpackReport
- * notes:
- * Data unpack request
- *****************************************************************************/
-message DataUnpackRequest {
-    enum DataSource {
-        XBIN_DATA = 0; // xbin data
-    }
-    Header header = 1;
-    string project_name = 2;    // project name
-    DataSource data_source = 3; // data source
-    repeated string data_topics = 4; // data topics (if unspecified, unpack all data by default)
-    optional string data_ouputdir = 5; // data output directory name (relative to the project directory)
-}
-
-message DataUnpackResponse {
-    Header header = 1;
-    Error error = 15;
-}
-
-message DataUnpackReport {
-    Header header = 1;
-    sint32 progress = 2; // unpack progress (0~100)
-    Error error = 15;    // unpack status
-}
 /******************************************************************************
  | type | topic                                          | payload
  | REQ  | lixel/application/request/openapi_license      | OpenapiLicenseRequest

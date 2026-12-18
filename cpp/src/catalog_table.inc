@@ -24,4 +24,3 @@ LIXEL_API("get_ntrip_profile", "lixel/application/request/get_ntrip_profile", "G
 LIXEL_API("set_ntrip_profile", "lixel/application/request/set_ntrip_profile", "SetNtripProfileRequest", "lixel/application/response/set_ntrip_profile", "SetNtripProfileResponse", nullptr, nullptr)
 LIXEL_API("get_rtk_advance", "lixel/application/request/get_rtk_advance", "GetRtkAdvanceRequest", "lixel/application/response/get_rtk_advance", "GetRtkAdvanceResponse", nullptr, nullptr)
 LIXEL_API("set_rtk_advance", "lixel/application/request/set_rtk_advance", "SetRtkAdvanceRequest", "lixel/application/response/set_rtk_advance", "SetRtkAdvanceResponse", nullptr, nullptr)
-LIXEL_API("data_unpack", "lixel/application/request/data_unpack", "DataUnpackRequest", "lixel/application/response/data_unpack", "DataUnpackResponse", "lixel/application/report/data_unpack", "DataUnpackReport")

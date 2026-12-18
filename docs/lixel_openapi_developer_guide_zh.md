@@ -93,7 +93,7 @@ lixel/<domain>/<type>/<name>
 | 支持授权但未授权（`none`） | `EC_ProtoError`，`desc` 为 `openapi auth error` | 正常 |
 | 早期 Key 方案（心跳里没有 `Features`） | `EC_ProtoError`，`desc` 为 `openapi auth error` | 正常 |
 
-Key 错误与不带 Key 等同。对受 Key 检查的 13 个请求/响应接口，以上每种 `EC_ProtoError` 情况下，设备
+Key 错误与不带 Key 等同。对受 Key 检查的 12 个请求/响应接口，以上每种 `EC_ProtoError` 情况下，设备
 都会返回该错误，而不是保持沉默，所以这不是超时。`openapi_license`（4.2 节）不在其内：它不检查 Key；
 心跳 `Features` 里没有 `"openapi_license"` 的设备没有这个主题，不会响应，请求会超时。
 
@@ -121,9 +121,8 @@ with OpenApiClient(opts) as client:
     ...  # header.openapi_key 会被自动填充
 ```
 
-**免 Key 的接口。** 在授权状态为 `active` 的设备上，第 4 节中除 `openapi_license` 之外的 13 个
-请求/响应接口都不需要 Key。Lixel L2Pro 没有 `data_unpack` 主题（带不带 Key 都没有响应），所以在
-L2Pro 上免 Key 可用的是其余 12 个接口。`openapi_license`（4.2 节）在任何授权状态下都不需要 Key，
+**免 Key 的接口。** 在授权状态为 `active` 的设备上，第 4 节中除 `openapi_license` 之外的 12 个
+请求/响应接口都不需要 Key。`openapi_license`（4.2 节）在任何授权状态下都不需要 Key，
 也不计量。
 
 **计量。** 只有不带 Key 发起的录制才会计量：不带 Key 的 `modeling` 请求（`AC_START`）开始的录制，
@@ -265,7 +264,7 @@ template = codec.default_json("ModelingRequest")
 
 错误：`error.code` 为 `EC_Success`（`success`）时才有 `info`。本 SDK 只发送 `AC_GET_CONFIG`；
 设备不支持的 `action` 取值（例如 0、`AC_START`）返回 `EC_RequestError`（`unsupported action`），请求载荷无法解析时返回 `EC_ProtoError`（`parse error`），
-这两种响应都没有 `info`。完整字段、示例见协议参考 3.9 节。
+这两种响应都没有 `info`。完整字段、示例见协议参考 3.8 节。
 
 ### 4.3 扫描建图
 
@@ -320,18 +319,7 @@ RTK 卫星系统支持 `GPS/BDS/GLO/GAL/QZSS/IRNSS`。
 > 转发），向设备发送该请求，Response 会返回错误码 `AppCode::EMBError::Unknown`，
 > 用户可忽略该错误码，设备的 Ntrip 连接不会受到任何影响。
 
-### 4.7 数据处理
-
-| 接口 | 方向 | topic（省略前缀） | 消息类型 |
-|------|------|------|----------|
-| 数据解包 | REQ / RSP / RPT | request·response·report/data_unpack | DataUnpackRequest / DataUnpackResponse / DataUnpackReport |
-
-`data_source` 目前支持 `XBIN_DATA`；不指定 `data_topics` 则解包全部；
-`report/data_unpack` 上报解包进度（0~100）。
-
-> ⚠️ **数据处理（解包）功能仅部分设备支持**，请确认目标设备是否具备该能力。
-
-### 4.8 错误码约定
+### 4.7 错误码约定
 
 请求-响应消息的 `Error error = 15` 字段承载错误信息（`code` + `desc`）。
 常见错误码：`EC_RequestSuccess`、`EC_RequestError`、`EC_ProtoError`；

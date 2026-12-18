@@ -7,7 +7,6 @@ lixel_apply_sanitizer(lixel_examples_common)
 
 set(LIXEL_EXAMPLE_NAMES
   control_point
-  data_unpack
   device_config
   device_control
   device_info

@@ -66,6 +66,3 @@ Exit codes of `modeling.py`: `0` success, `1` timeout while starting or stopping
 ### RTK / Ntrip
 - `get_ntrip_profile.py` / `set_ntrip_profile.py` -- Ntrip(CORS) configuration
 - `get_rtk_advance.py` / `set_rtk_advance.py` -- RTK advanced configuration
-
-### Data processing
-- `data_unpack.py` -- xbin data unpack + subscribe to progress

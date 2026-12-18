@@ -25,7 +25,6 @@ What it does
     heartbeat carries Features, OpenapiLicenseState and OpenapiLicenseText, with --key only it
     does not
   - runs the scan state machine: AC_START -> starting -> scanning, AC_STOP -> stopping -> standby
-  - publishes DataUnpackReport progress 50 and 100 after an accepted data_unpack request
 It is not a model of a real device: timings are short and lio_pcl/lio_pose are sent all the time.
 
 Scenarios (--scenario)
@@ -129,9 +128,6 @@ class FakeDevice:
         elif name == "modeling":
             if not self.handle_modeling(req, rsp):
                 return
-        elif name == "data_unpack":
-            threading.Timer(0.2, self.unpack_report, args=(50,)).start()
-            threading.Timer(0.5, self.unpack_report, args=(100,)).start()
         self.send(RSP + name, response_message, rsp)
 
     def handle_license_query(self, req, rsp, response_message):
@@ -193,10 +189,6 @@ class FakeDevice:
         with self.lock:
             self.state = state
         self.log({"state": state})
-
-    def unpack_report(self, progress):
-        self.send(RPT + "data_unpack", "DataUnpackReport",
-                  {"progress": progress, "error": {"code": SUCCESS, "desc": "success"}})
 
     # ---- reports ----
     def pcl_message(self):

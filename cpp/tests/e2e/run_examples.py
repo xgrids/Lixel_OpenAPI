@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end test of the 19 C++ examples against a fake device (fake_device.py).
+"""End-to-end test of the 18 C++ examples against a fake device (fake_device.py).
 
 Needs a broker (start it with ../broker/run_with_broker.sh, which sets the LIXEL_TEST_* variables)
 and a Python with paho-mqtt, protobuf, grpcio-tools (to generate the Python message module when it
@@ -26,7 +26,7 @@ import unittest
 
 KEY = "e2e-key"
 EXAMPLES = [
-    "control_point", "data_unpack", "device_config", "device_control", "device_info",
+    "control_point", "device_config", "device_control", "device_info",
     "device_status", "get_ntrip_profile", "get_rtk_advance", "heartbeat", "lio_pcl", "lio_pose",
     "measure_point", "modeling", "modeling_status", "openapi_license", "project_list",
     "set_ntrip_profile", "set_rtk_advance", "system_error",
@@ -225,17 +225,6 @@ class NormalDevice(DeviceCase):
         req = self.last_request("set_rtk_advance")
         self.assertEqual((req["rtk_type"], req["satellite_system"]),
                          ("RTK", ["GPS", "BDS", "GLO", "GAL"]))
-
-    def test_data_unpack_prints_the_progress_up_to_100(self):
-        out, _ = self.assertOk(self.run_example("data_unpack", "--project", "p1", "--watch", "10"))
-        self.assertIn("===== DataUnpackResponse =====", out)
-        self.assertIn('"progress": 100', out)
-        self.assertEqual(self.last_request("data_unpack")["project_name"], "p1")
-
-    def test_data_unpack_needs_a_project(self):
-        rc, _, err = self.run_example("data_unpack")
-        self.assertEqual(rc, 2)
-        self.assertIn("--project", err)
 
     # ---- the subscribe examples ----
     def test_device_status(self):
@@ -484,7 +473,7 @@ class ActiveLicenseDevice(DeviceCase):
         self.assertEqual(self.last_request("openapi_license")["header"]["openapi_key"], "wrong")
 
     def test_the_interfaces_that_used_to_need_a_key_work_without_one(self):
-        # device_config, set_ntrip_profile and set_rtk_advance are part of the 13 request
+        # device_config, set_ntrip_profile and set_rtk_advance are part of the 12 request
         # interfaces; none of them demands a key from a device with an active authorization.
         self.assertOk(self.run_example("device_config", "--tz", "Asia/Tokyo"))
         self.assertNotIn("openapi_key", self.last_request("device_config")["header"])

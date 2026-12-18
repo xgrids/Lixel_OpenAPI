@@ -9,7 +9,7 @@
 > English version: [README.md](README.md)。
 
 ## 当前状态
-**已发布：2.0.0，仅支持 Linux。**客户端库和 19 个命令行示例已实现：MQTT/MQTTS 连接、请求/响应、订阅、JSON 转换、
+**已发布：2.0.0，仅支持 Linux。**客户端库和 18 个命令行示例已实现：MQTT/MQTTS 连接、请求/响应、订阅、JSON 转换、
 点云解码、扫描流程。目前没有 `install` 和 CMake 包导出，使用方式见下文的 `add_subdirectory`。
 
 已验证与未验证。下表是 1.1.x 时留下的记录，另加 2.0.0 新增的对 L3 的测试。对 2.0.0 还重复了构建和
@@ -20,14 +20,14 @@ AddressSanitizer 运行和 L2Pro 测试。
 |--------|------|
 | 库逻辑，91 个用例 | 假传输层的单元测试（含压力测试），同时在 AddressSanitizer 下运行过 |
 | MQTT 层，明文与 TLS | 对临时启动的 Mosquitto broker 测试 |
-| 19 个示例 | 对由 Python 客户端一侧扮演的假设备做端到端测试，明文与 TLS，包含退出码与 Ctrl-C |
+| 18 个示例 | 对由 Python 客户端一侧扮演的假设备做端到端测试，明文与 TLS，包含退出码与 Ctrl-C |
 | 真机 | 一台 Lixel L2Pro：只读示例、一次完整扫描（期间解码 42 帧点云，无错误）、一次被中断的扫描 |
 | 真机上的 TLS（2.0.0） | 一台 Lixel L3 的 8883 端口，使用 `device_info` 示例：不传 `--ca-file`，或传 `--ca-file certs/lixel_mqtts_ca.crt` 但不加 `--no-verify-hostname` 时，握手被拒；传 `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname` 和传 `--insecure` 时握手成功；把服务器证书或系统 CA 合集当 `--ca-file` 时握手被拒 |
 | 真机上经 MQTTS 的只读示例（2.0.0） | 同一台 L3，没有 OpenAPI 授权（`state` 为 `none`），连接参数为 `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname`。不传 `--key`：`openapi_license` 回答成功；`device_info`、`modeling_status`、`project_list`、`get_ntrip_profile`、`get_rtk_advance` 被拒，回 `EC_ProtoError`（`openapi auth error`），退出码 3；`heartbeat`、`device_status` 在 8 秒内收到上报；`system_error`、`lio_pose` 订阅成功，8 秒内没有收到消息，当时设备处于待机。订阅类示例只在不传 `--key` 时运行过。传有效的 OpenAPI Key 时，请求/响应类示例：`device_info`、`project_list`、`get_ntrip_profile`、`get_rtk_advance`、`openapi_license` 回答成功；`modeling_status` 回 `EC_RequestError`（`not scanning`），因为设备处于待机 |
 
 | 未验证 | |
 |--------|---|
-| 真机上经 MQTTS 运行会改动设备的示例（`device_control`、`device_config`、`modeling`、`data_unpack`、`set_ntrip_profile`、`set_rtk_advance`、`control_point`、`measure_point`） | 未运行 |
+| 真机上经 MQTTS 运行会改动设备的示例（`device_control`、`device_config`、`modeling`、`set_ntrip_profile`、`set_rtk_advance`、`control_point`、`measure_point`） | 未运行 |
 | 真机上经 MQTTS 运行 `lio_pcl` | 未运行 |
 | 已获得 OpenAPI 授权的设备 | 未测试 |
 | K2 设备上的 `--ca-file` 加 `--no-verify-hostname` | 未测试 |
@@ -72,7 +72,7 @@ ctest --test-dir cpp/build --output-on-failure
 | `LIXEL_OPENAPI_PAHO_PROVIDER` | `FETCH`、`SYSTEM` | `FETCH` | `SYSTEM` 使用 `libpaho-mqtt-dev`，其版本与设备端不同，未经测试 |
 | `LIXEL_OPENAPI_SANITIZER` | 空、`address`、`thread`、`undefined` | 空 | 仅对本项目自己的目标启用 |
 | `LIXEL_OPENAPI_BUILD_TESTS` | `ON`、`OFF` | 作为顶层工程时为 `ON` | 是否构建测试 |
-| `LIXEL_OPENAPI_BUILD_EXAMPLES` | `ON`、`OFF` | 作为顶层工程时为 `ON` | 是否构建 19 个示例 |
+| `LIXEL_OPENAPI_BUILD_EXAMPLES` | `ON`、`OFF` | 作为顶层工程时为 `ON` | 是否构建 18 个示例 |
 | `LIXEL_E2E_PYTHON` | 路径 | 空 | 装有 `paho-mqtt`、`protobuf`、`grpcio-tools`、`lz4` 的 Python（`pip install -r python/requirements.txt lz4`）；设置后注册 `examples_e2e` 测试，它首次运行时会生成 Python 消息模块 |
 
 Ubuntu 22.04 自带 protobuf 3.12.4，用 `-DLIXEL_OPENAPI_PROTOBUF_PROVIDER=SYSTEM` 可以构建本项目（已验证），
@@ -115,7 +115,7 @@ lixel::openapi::Result r = client.Request("lixel/application/request/device_info
 | `scan.h` | `RunScan`：开始扫描、等设备真正在扫、停止、等回到待机 |
 | `pointcloud.h` | `DecodePointCloud`：`lio_pcl` 负载转为带缩放的点 |
 | `codec.h` | 按名字取消息，protobuf 与 JSON 互转 |
-| `catalog.h` | 19 个接口、36 个主题的表 |
+| `catalog.h` | 18 个接口、33 个主题的表 |
 | `codes.h`、`result.h` | 设备状态码，`Result` 与 `Errc` |
 
 与 Python 客户端有意不同的地方：
@@ -195,7 +195,7 @@ CA 校验确认设备出示的是该 CA 签发的证书，不能区分具体是�
 1 连不上或没有回答，2 选项错误（`modeling`：设备不在待机），3 设备回了错误码（回答照常打印），130 被中断。
 `modeling` 还有更多退出码，写在它的源码头部。
 
-19 个示例：`control_point`、`data_unpack`、`device_config`、`device_control`、`device_info`、
+18 个示例：`control_point`、`device_config`、`device_control`、`device_info`、
 `device_status`、`get_ntrip_profile`、`get_rtk_advance`、`heartbeat`、`lio_pcl`、`lio_pose`、
 `measure_point`、`modeling`、`modeling_status`、`openapi_license`、`project_list`、
 `set_ntrip_profile`、`set_rtk_advance`、`system_error`。其中 `device_control`、`device_config`、`set_ntrip_profile`、
@@ -212,7 +212,7 @@ CA 校验确认设备出示的是该 CA 签发的证书，不能区分具体是�
 | `test_pointcloud` | 16 | Python 一侧生成的帧、损坏和随机输入 |
 | `test_scan` | 24 | 对脚本化设备的扫描流程 |
 | `test_broker`（`broker_integration`） | 31 | MQTT 层对 Mosquitto，明文与 TLS，含一个使用仿 K2 证书的 listener |
-| `tests/e2e/run_examples.py`（`examples_e2e`） | 61 | 19 个示例对假设备 |
+| `tests/e2e/run_examples.py`（`examples_e2e`） | 59 | 18 个示例对假设备 |
 | `catalog_drift` | 1 | C++ 接口表与 Python 目录一致（`tools/catalog_tool.py check`） |
 | `ca_certificate` | 1 | `certs/lixel_mqtts_ca.crt` 不含私钥，主题、有效期和指纹与上文一致（`tests/check_ca_certificate.sh`） |
 
@@ -224,7 +224,7 @@ cpp/
 ├── cmake/                     # 依赖解析、proto 生成、sanitizer
 ├── include/lixel/openapi/     # 公共头文件（命名空间 lixel::openapi）
 ├── src/
-├── examples/                  # 19 个命令行示例及其公共辅助代码
+├── examples/                  # 18 个命令行示例及其公共辅助代码
 ├── tools/catalog_tool.py      # 生成并检查接口表
 └── tests/                     # GoogleTest 测试；broker/ 与 e2e/ 放需要 broker 的脚本
 ```

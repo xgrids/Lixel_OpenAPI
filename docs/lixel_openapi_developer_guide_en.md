@@ -101,7 +101,7 @@ program can talk to all of them; set the key only for a device that needs it.
 | Supports authorization but not authorized (`none`) | `EC_ProtoError`, `desc` = `openapi auth error` | works |
 | Earlier key-based scheme (the heartbeat has no `Features`) | `EC_ProtoError`, `desc` = `openapi auth error` | works |
 
-A wrong key is treated like no key. For the 13 request/response interfaces that check the key, in
+A wrong key is treated like no key. For the 12 request/response interfaces that check the key, in
 every `EC_ProtoError` case above the device replies with that error instead of staying silent, so
 it is not a timeout. `openapi_license` (4.2) is not one of them: it does not check the key, and a
 device whose heartbeat `Features` has no `"openapi_license"` has no such topic, does not respond,
@@ -135,10 +135,8 @@ with OpenApiClient(opts) as client:
     ...  # header.openapi_key is filled automatically
 ```
 
-**Interfaces that need no key.** On a device with an `active` authorization, all 13
-request/response interfaces of section 4 other than `openapi_license` need no key. The Lixel
-L2Pro has no `data_unpack` topic (it does not respond to it, with or without a key), so on a
-Lixel L2Pro the interfaces that work without a key are the other 12. `openapi_license` (4.2)
+**Interfaces that need no key.** On a device with an `active` authorization, all 12
+request/response interfaces of section 4 other than `openapi_license` need no key. `openapi_license` (4.2)
 needs no key in any authorization state and is not metered.
 
 **Metering.** Only a recording started without a key is metered: a `modeling` request with
@@ -293,7 +291,7 @@ rules: see 2.2).
 Errors: `info` is present only when `error.code` is `EC_Success` (`success`). This SDK sends only
 `AC_GET_CONFIG`; an `action` value the device does not support (for example 0 or `AC_START`) returns
 `EC_RequestError` (`unsupported action`), and a request payload that cannot be parsed returns `EC_ProtoError` (`parse error`); neither response has `info`. For the full field
-list and examples see protocol reference 3.9.
+list and examples see protocol reference 3.8.
 
 ### 4.3 Scan Mapping
 
@@ -354,19 +352,7 @@ RTK satellite systems support `GPS/BDS/GLO/GAL/QZSS/IRNSS`.
 > return error code `AppCode::EMBError::Unknown`; this error can be ignored and
 > the device's Ntrip connection is not affected at all.
 
-### 4.7 Data Processing
-
-| Interface | Direction | Topic (prefix omitted) | Message |
-|-----------|-----------|------------------------|---------|
-| Data unpack | REQ / RSP / RPT | request·response·report/data_unpack | DataUnpackRequest / DataUnpackResponse / DataUnpackReport |
-
-`data_source` currently supports `XBIN_DATA`; if `data_topics` is omitted,
-everything is unpacked; `report/data_unpack` reports the unpack progress (0~100).
-
-> ⚠️ **The data processing (unpack) feature is supported on some devices only.**
-> Please verify that your target device provides this capability.
-
-### 4.8 Error Code Convention
+### 4.7 Error Code Convention
 
 Request-response messages carry error info in the `Error error = 15` field
 (`code` + `desc`). Common error codes: `EC_RequestSuccess`, `EC_RequestError`,

@@ -19,7 +19,7 @@ TEST(Catalog, ListsEveryInterfaceOnce) {
   std::size_t n = 0;
   const ApiInterface* all = Interfaces(&n);
   ASSERT_NE(all, nullptr);
-  EXPECT_EQ(n, 19u);
+  EXPECT_EQ(n, 18u);
   std::set<std::string> keys;
   for (std::size_t i = 0; i < n; ++i) keys.insert(all[i].key);
   EXPECT_EQ(keys.size(), n) << "duplicate keys";
@@ -47,7 +47,7 @@ TEST(Catalog, CountsTopicsAndKnowsTheHeartbeatIsJson) {
     topics += all[i].report_topic != nullptr;
   }
   EXPECT_EQ(topics,
-            36);  // the Python catalog has 37: it lists report/device_config, the device has none
+            33);  // the Python catalog has 34: it lists report/device_config, the device has none
 
   const ApiInterface* hb = FindInterface("heartbeat");
   ASSERT_NE(hb, nullptr);
