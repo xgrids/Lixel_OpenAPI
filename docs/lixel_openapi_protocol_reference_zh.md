@@ -580,7 +580,7 @@ message LioPoseReport {
 
 ## 5. 实时视频流（RTSP）
 
-Lixel 设备内置 RTSP 服务器。当设备成功开始扫描后，会实时推送相机视频流，同一时刻最多推送一路相机视频流。视频流地址格式如下：
+Lixel 设备内置 RTSP 服务器。当设备成功开始扫描后，会实时推送相机视频流，每个相机一路，客户端连哪个地址就拉哪一路。同时能拉几路因机型而异（见参数表后的表格）。视频流地址格式如下：
 
 > **`rtsp://<lixel_device_ipaddr>:8554/live/chn_<camera_name>`**
 >
@@ -591,7 +591,17 @@ Lixel 设备内置 RTSP 服务器。当设备成功开始扫描后，会实时�
 | 参数 | 说明 |
 |-----------|-------------|
 | `lixel_device_ipaddr` | Lixel 设备的 IP 地址：有线连接固定为 `192.168.55.1`；无线连接需通过蓝牙获取 Wi-Fi 地址；快连（闪连）模式下固定为 `192.168.56.1` |
-| `camera_name` | 相机名称。须通过 MQTT 发送设备信息请求（`DeviceInfoRequest`）获取：`DeviceInfoResponse.device_info.camera_info.camera_list`。列表中可能含空字符串（例如 `["left", "", "right"]`），表示该槽位没有相机，拼接地址时须跳过 |
+| `camera_name` | 相机名称。须通过 MQTT 发送设备信息请求（`DeviceInfoRequest`）获取：`DeviceInfoResponse.device_info.camera_info.camera_list`。Lixel K2 和 Lixel L2Pro 的列表固定按左、中、右三个位置排列，某个位置的相机不存在或没有启用预览时是空字符串（例如 `["left", "", "right"]`），拼接地址时须跳过空字符串；Lixel L3 的列表只含该机型的相机名，不含空字符串 |
+
+同时能拉几路因机型而异：
+
+| 机型 | 同时几路 | 再有新连接时 |
+|------|----------|--------------|
+| Lixel L2Pro | 整台设备 1 路，不分相机 | 只服务最后连接的那一路。先连接的连接不会断开，但不再出画面（画面冻结）。多个客户端连同一个相机时都出画面，但其中一个断开后，其余的也不再出画面 |
+| Lixel K2 | 最多 3 路，每个相机一路，不同相机互不影响 | 每个相机只保留一个客户端：同一相机的新连接顶替旧连接，设备会断开旧连接 |
+| Lixel L3 | 整台设备最多 3 个连接，按全部相机合计 | 第 4 个连接进来时，最早的那个连接不再出画面，但连接不断；该相机若没有别的连接，就没有画面。同一相机允许多个客户端，互不顶替；但其中一个断开时，同一相机的其他连接也不再出画面 |
+
+设备在收到 RTSP 的 `DESCRIBE` 请求时就登记客户端，不是等到开始播放。所以只发 `DESCRIBE` 的连接（例如用来测试地址能否使用）也算一个连接：在 Lixel K2 上会顶替该相机原来的客户端，在 Lixel L2Pro 和 Lixel L3 上会占一个连接名额。
 
 ## 6. 云控功能（MQTT）
 
@@ -609,7 +619,7 @@ Lixel 设备内置 RTSP 服务器。当设备成功开始扫描后，会实时�
 
 ### HTTP 访问
 
-除 Samba 外，`ProjectListResponse` 的 `ProjectInfo.*_url` 与 `ModelingStatusResponse.*_url` 返回的是 HTTP 地址，形如 `http://<host>/static/<工程目录>/…`。在 Lixel L2Pro 上实测，返回的 `<host>` 为 `192.168.56.1`，有线连接下该地址不可达；将主机替换为 `192.168.55.1` 后可访问。客户端应使用与 MQTT 连接相同的地址替换 URL 中的主机部分。
+除 Samba 外，`ProjectListResponse` 的 `ProjectInfo.*_url` 与 `ModelingStatusResponse.*_url` 返回的是 HTTP 地址，形如 `http://<host>/static/<工程目录>/…`。`ProjectInfo.*_url` 里，工程在外置 U 盘时路径中的 `/static/` 换成 `/udisk/`，Lixel L3 的工程在 TF 卡上时换成 `/sdcard/`；`ModelingStatusResponse.*_url` 一律是 `/static/`。`<host>` 由设备自己填写：取设备无线网卡（`wlan0`）的 IPv4 地址，该网卡没有地址时用 `192.168.55.1`。客户端不一定能访问到这个地址：在 Lixel L2Pro 上实测，有线连接时返回 `192.168.56.1`，该地址不可达；`192.168.55.1` 是 USB 有线连接的地址（见第 5 节 `lixel_device_ipaddr`），经别的途径连接设备（例如走网口）或拔掉 USB 线后都不能用。客户端应使用与 MQTT 连接相同的地址替换 URL 中的主机部分，URL 的其余部分保持不变。
 
 ## 8. 错误码定义
 

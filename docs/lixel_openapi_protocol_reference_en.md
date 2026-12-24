@@ -581,7 +581,7 @@ message LioPoseReport {
 
 ## 5. Real-time Video Streaming (RTSP)
 
-The Lixel device has a built-in RTSP server. When the device successfully starts scanning, it will push the camera's video stream in real time, with a maximum of one camera stream at a time. The video stream address format is as follows:
+The Lixel device has a built-in RTSP server. When the device successfully starts scanning, it pushes the camera video streams in real time, one stream per camera, and a client gets the stream of the address it connects to. How many streams can be pulled at the same time depends on the model (see the table after the parameters). The video stream address format is as follows:
 
 > **`rtsp://<lixel_device_ipaddr>:8554/live/chn_<camera_name>`**
 >
@@ -592,7 +592,17 @@ The Lixel device has a built-in RTSP server. When the device successfully starts
 | Parameter | Description |
 |-----------|-------------|
 | `lixel_device_ipaddr` | IP address of the Lixel device: fixed at `192.168.55.1` for wired connection; use Bluetooth to obtain the Wi-Fi address for wireless connection; fixed at `192.168.56.1` in flash (Quick Connect) mode |
-| `camera_name` | Camera name. Must be obtained by sending a device information request (`DeviceInfoRequest`) via MQTT: `DeviceInfoResponse.device_info.camera_info.camera_list`. The list may contain empty strings (for example `["left", "", "right"]`), which mean the slot has no camera and must be skipped when building the address |
+| `camera_name` | Camera name. Must be obtained by sending a device information request (`DeviceInfoRequest`) via MQTT: `DeviceInfoResponse.device_info.camera_info.camera_list`. On the Lixel K2 and the Lixel L2Pro the list has three fixed positions, left, center and right; a position whose camera does not exist or has no preview enabled is an empty string (for example `["left", "", "right"]`), and empty strings must be skipped when building the address. On the Lixel L3 the list holds the camera names of the model and no empty strings |
+
+How many streams can be pulled at the same time depends on the model:
+
+| Model | Streams at the same time | When a further connection comes in |
+|-------|--------------------------|------------------------------------|
+| Lixel L2Pro | 1 for the whole device, whichever camera it is | The connection made last is served. The earlier connection stays open, but it stops producing frames (the picture freezes). Several clients on the same camera all get frames, but when one of them disconnects, the others stop producing frames as well |
+| Lixel K2 | Up to 3, one per camera; different cameras do not affect each other | A camera keeps one client: a new connection to the same camera replaces the old one, and the device closes the old connection |
+| Lixel L3 | Up to 3 connections in total for the whole device, counted over all cameras | When a fourth connection comes in, the earliest one stops producing frames while its connection stays open; a camera that has no other connection then has no picture. Several clients may connect to the same camera, they do not replace each other; but when one of them disconnects, the other connections to that camera stop producing frames as well |
+
+The device registers a client when it receives the RTSP `DESCRIBE` request, not when playback starts. A connection that only sends `DESCRIBE` (for example to test that the address works) therefore already counts: on a Lixel K2 it replaces the client of that camera, on a Lixel L2Pro and a Lixel L3 it takes one of the connection slots.
 
 ## 6. Cloud Control Function (MQTT)
 
@@ -610,7 +620,7 @@ The file access feature (Samba) is disabled by default. It must be enabled throu
 
 ### HTTP access
 
-Besides Samba, the URLs returned in `ProjectInfo.*_url` (`ProjectListResponse`) and `ModelingStatusResponse.*_url` are HTTP addresses of the form `http://<host>/static/<project directory>/...`. On a Lixel L2Pro the returned `<host>` was measured as `192.168.56.1`, which is not reachable over the wired connection; replacing the host with `192.168.55.1` works. Clients should replace the host part of the URL with the address used for the MQTT connection.
+Besides Samba, the URLs returned in `ProjectInfo.*_url` (`ProjectListResponse`) and `ModelingStatusResponse.*_url` are HTTP addresses of the form `http://<host>/static/<project directory>/...`. In `ProjectInfo.*_url`, a project on an external USB drive has `/udisk/` in place of `/static/`, and on a Lixel L3 a project on the TF card has `/sdcard/`; `ModelingStatusResponse.*_url` always use `/static/`. The device fills in `<host>` itself: the IPv4 address of its wireless interface (`wlan0`), or `192.168.55.1` when that interface has no address. The client may not be able to reach that address: on a Lixel L2Pro the returned `<host>` was measured as `192.168.56.1` over the wired connection, which is not reachable; `192.168.55.1` is the address of the USB wired connection (see `lixel_device_ipaddr` in section 5), so a client that reaches the device another way, for example through its network port, or after the USB cable is unplugged, cannot use it. Clients should replace the host part of the URL with the address used for the MQTT connection and keep the rest of the URL.
 
 ## 8. Error Code Definition
 
