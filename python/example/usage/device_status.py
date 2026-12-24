@@ -6,24 +6,21 @@ Example: subscribe to device status reports (device_status)
 
 The device reports mapping status, system resources, RTK status, etc. at 1Hz.
 """
-import time
 
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, dump, non_negative_seconds, run_subscribe
 
 
 def main() -> int:
     parser = build_arg_parser("subscribe to device status")
-    parser.add_argument("--seconds", type=float, default=10.0, help="subscription duration")
+    parser.add_argument("--seconds", type=non_negative_seconds, default=10.0, help="subscription duration")
     args = parser.parse_args()
 
-    with make_client(args) as client:
-        client.subscribe(
-            "lixel/application/report/device_status", "DeviceStatusReport",
-            lambda topic, data: dump("DeviceStatusReport", data),
-        )
-        print(f"Subscribing to device status for {args.seconds}s ...")
-        time.sleep(args.seconds)
-    return 0
+    return run_subscribe(
+        args,
+        "lixel/application/report/device_status", "DeviceStatusReport",
+        lambda topic, data: dump("DeviceStatusReport", data),
+        banner=f"Subscribing to device status for {args.seconds}s ...",
+    )
 
 
 if __name__ == "__main__":

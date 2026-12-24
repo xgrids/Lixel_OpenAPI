@@ -8,7 +8,7 @@ Example: set RTK advanced configuration (set_rtk_advance)
 Sets the RTK type and satellite systems. rtk_register_code / rtk_control_mode
 apply to L2PS1 only.
 """
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, run_request
 
 
 def main() -> int:
@@ -19,19 +19,17 @@ def main() -> int:
                         help="satellite system list")
     args = parser.parse_args()
 
-    with make_client(args) as client:
-        rsp = client.request(
-            req_topic="lixel/application/request/set_rtk_advance",
-            req_message="SetRtkAdvanceRequest",
-            payload={
-                "rtk_type": args.rtk_type,
-                "satellite_system": args.systems,
-            },
-            rsp_topic="lixel/application/response/set_rtk_advance",
-            rsp_message="SetRtkAdvanceResponse",
-        )
-        dump("SetRtkAdvanceResponse", rsp)
-    return 0
+    return run_request(
+        args,
+        req_topic="lixel/application/request/set_rtk_advance",
+        req_message="SetRtkAdvanceRequest",
+        payload={
+            "rtk_type": args.rtk_type,
+            "satellite_system": args.systems,
+        },
+        rsp_topic="lixel/application/response/set_rtk_advance",
+        rsp_message="SetRtkAdvanceResponse",
+    )
 
 
 if __name__ == "__main__":

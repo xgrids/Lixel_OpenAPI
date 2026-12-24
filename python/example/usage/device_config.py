@@ -14,7 +14,7 @@ the default and get queries it. With --auto-startup only that request is sent, n
 """
 import time
 
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, run_request
 
 
 def main() -> int:
@@ -39,16 +39,14 @@ def main() -> int:
     else:
         payload = {"system_config": {"auto_startup": int(args.auto_startup)}}
 
-    with make_client(args) as client:
-        rsp = client.request(
-            req_topic="lixel/application/request/device_config",
-            req_message="DeviceConfigRequest",
-            payload=payload,
-            rsp_topic="lixel/application/response/device_config",
-            rsp_message="DeviceConfigResponse",
-        )
-        dump("DeviceConfigResponse", rsp)
-    return 0
+    return run_request(
+        args,
+        req_topic="lixel/application/request/device_config",
+        req_message="DeviceConfigRequest",
+        payload=payload,
+        rsp_topic="lixel/application/response/device_config",
+        rsp_message="DeviceConfigResponse",
+    )
 
 
 if __name__ == "__main__":

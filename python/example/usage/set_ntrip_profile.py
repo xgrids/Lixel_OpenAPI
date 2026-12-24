@@ -10,9 +10,10 @@ action supports AC_LOGIN / AC_LOGOUT. Demonstrates logging in to a custom CORS.
 Note: setting is only allowed when the RTK status is HwConnected. When the
 device WiFi is in AP mode (Ntrip data is forwarded over WebSocket), the Response
 returns error code AppCode::EMBError::Unknown; this error can be ignored and the
-device Ntrip connection is not affected.
+device Ntrip connection is not affected (the example then ends with exit status 3,
+because the device answered with an error code).
 """
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, run_request
 
 
 def main() -> int:
@@ -24,25 +25,23 @@ def main() -> int:
     parser.add_argument("--ntrip-pass", default="pass", help="CORS password")
     args = parser.parse_args()
 
-    with make_client(args) as client:
-        rsp = client.request(
-            req_topic="lixel/application/request/set_ntrip_profile",
-            req_message="SetNtripProfileRequest",
-            payload={
-                "action": "AC_LOGIN",
-                "cors": "CUSTOM",       # CUSTOM / QIANXUN / ZHONGYI
-                "frame": "CGCS2000",    # UNKNOWN/ITRF2008/WGS84/CGCS2000
-                "server": args.server,
-                "port": args.port2,
-                "mount_point": args.mount,
-                "username": args.ntrip_user,
-                "password": args.ntrip_pass,
-            },
-            rsp_topic="lixel/application/response/set_ntrip_profile",
-            rsp_message="SetNtripProfileResponse",
-        )
-        dump("SetNtripProfileResponse", rsp)
-    return 0
+    return run_request(
+        args,
+        req_topic="lixel/application/request/set_ntrip_profile",
+        req_message="SetNtripProfileRequest",
+        payload={
+            "action": "AC_LOGIN",
+            "cors": "CUSTOM",       # CUSTOM / QIANXUN / ZHONGYI
+            "frame": "CGCS2000",    # UNKNOWN/ITRF2008/WGS84/CGCS2000
+            "server": args.server,
+            "port": args.port2,
+            "mount_point": args.mount,
+            "username": args.ntrip_user,
+            "password": args.ntrip_pass,
+        },
+        rsp_topic="lixel/application/response/set_ntrip_profile",
+        rsp_message="SetNtripProfileResponse",
+    )
 
 
 if __name__ == "__main__":

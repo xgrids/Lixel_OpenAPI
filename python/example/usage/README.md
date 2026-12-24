@@ -24,7 +24,9 @@ Common connection parameters (available to all scripts):
 | `--username` | MQTT username | empty |
 | `--password` | MQTT password | empty |
 | `--key` | OpenAPI Key (optional; not needed for a device with an active OpenAPI authorization) | empty |
-| `--timeout` | request timeout (seconds) | 10 |
+| `--timeout` | connect and request timeout (seconds, greater than 0) | 10 |
+
+Exit status (the same as the C++ examples, see [../../../cpp/README.md](../../../cpp/README.md)): `0` success; `1` could not connect, no response, or the connection was lost; `2` a bad option or value (nothing is sent; an action or enum name that does not exist is refused here, before any request); `3` the device answered with an error code (the response is printed anyway); `130` interrupted with Ctrl-C. The subscription scripts (`--seconds`) use `0`, `1`, `2` and `130`. `modeling.py` has more codes, listed below.
 
 Extra parameters of `modeling.py`:
 
@@ -35,7 +37,7 @@ Extra parameters of `modeling.py`:
 | `--start-timeout` | max seconds to wait for the device to start scanning | 90 |
 | `--stop-timeout` | max seconds to wait for the device to return to standby | 180 |
 
-Exit codes of `modeling.py`: `0` success, `1` timeout while starting or stopping, `2` the device was not in standby, `3` the device rejected `AC_START`, `4` no response to `AC_START` or `AC_STOP`, `130` interrupted with Ctrl-C (`AC_STOP` is still sent). Starting takes several seconds (the device goes standby -> starting -> scanning) and stopping takes tens of seconds, so a full run takes a minute or more (71 s was measured with `--watch 10` on a Lixel L2Pro).
+Exit codes of `modeling.py` (the same as the C++ example `modeling`): `0` success, `1` could not connect, or timeout while starting or stopping, `2` the device was not in standby (or a bad option), `3` the device rejected `AC_START`, `4` no response to `AC_START` or `AC_STOP`, `5` the connection was lost, so a request could not be sent, `130` interrupted with Ctrl-C (`AC_STOP` is still sent). Starting takes several seconds (the device goes standby -> starting -> scanning) and stopping takes tens of seconds, so a full run takes a minute or more (71 s was measured with `--watch 10` on a Lixel L2Pro).
 
 ## Script overview
 

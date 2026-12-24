@@ -12,7 +12,7 @@ Note: AC_POWER_OFF, AC_SYSTEM_REBOOT and AC_DISK_FORMAT are high-risk operations
 run them carefully on real devices. The relatively safe AC_USB_ETHER is used by
 default for demonstration.
 """
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, run_request
 
 
 def main() -> int:
@@ -24,16 +24,14 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    with make_client(args) as client:
-        rsp = client.request(
-            req_topic="lixel/application/request/device_control",
-            req_message="DeviceControlRequest",
-            payload={"action": args.action},
-            rsp_topic="lixel/application/response/device_control",
-            rsp_message="DeviceControlResponse",
-        )
-        dump("DeviceControlResponse", rsp)
-    return 0
+    return run_request(
+        args,
+        req_topic="lixel/application/request/device_control",
+        req_message="DeviceControlRequest",
+        payload={"action": args.action},
+        rsp_topic="lixel/application/response/device_control",
+        rsp_message="DeviceControlResponse",
+    )
 
 
 if __name__ == "__main__":

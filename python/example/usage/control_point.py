@@ -10,7 +10,7 @@ action supports AC_ADD / AC_REMOVE. AC_UPDATE is defined in the proto but the
 device does not handle it (it answers EC_ProtoError, "invalid action").
 Demonstrates adding a control point.
 """
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, run_request
 
 
 def main() -> int:
@@ -22,22 +22,20 @@ def main() -> int:
     parser.add_argument("--height", type=int, default=1800, help="base point height (mm)")
     args = parser.parse_args()
 
-    with make_client(args) as client:
-        rsp = client.request(
-            req_topic="lixel/application/request/control_point",
-            req_message="ControlPointRequest",
-            payload={
-                "action": args.action,
-                "id": args.id,
-                "type": 0,  # 0 device 1 centering pole
-                "label": args.label,
-                "height": args.height,
-            },
-            rsp_topic="lixel/application/response/control_point",
-            rsp_message="ControlPointResponse",
-        )
-        dump("ControlPointResponse", rsp)
-    return 0
+    return run_request(
+        args,
+        req_topic="lixel/application/request/control_point",
+        req_message="ControlPointRequest",
+        payload={
+            "action": args.action,
+            "id": args.id,
+            "type": 0,  # 0 device 1 centering pole
+            "label": args.label,
+            "height": args.height,
+        },
+        rsp_topic="lixel/application/response/control_point",
+        rsp_message="ControlPointResponse",
+    )
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ action supports:
 
 Demonstrates listing all projects.
 """
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, run_request
 
 
 def main() -> int:
@@ -26,16 +26,14 @@ def main() -> int:
     # Modify label example: payload.update({"id": "xxx", "tag_name": "completed"})
     # Delete project example: payload.update({"id_list": ["id1", "id2"]})
 
-    with make_client(args) as client:
-        rsp = client.request(
-            req_topic="lixel/application/request/project_list",
-            req_message="ProjectListRequest",
-            payload=payload,
-            rsp_topic="lixel/application/response/project_list",
-            rsp_message="ProjectListResponse",
-        )
-        dump("ProjectListResponse", rsp)
-    return 0
+    return run_request(
+        args,
+        req_topic="lixel/application/request/project_list",
+        req_message="ProjectListRequest",
+        payload=payload,
+        rsp_topic="lixel/application/response/project_list",
+        rsp_message="ProjectListResponse",
+    )
 
 
 if __name__ == "__main__":

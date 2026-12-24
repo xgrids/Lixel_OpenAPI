@@ -21,9 +21,8 @@ metadata is printed along with a hint:
 """
 from __future__ import annotations
 
-import time
 
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, dump, non_negative_seconds, run_subscribe
 from example.core import ProtoCodec
 
 
@@ -51,7 +50,7 @@ def _decompress(compression, data: bytes, raw_size: int) -> bytes | None:
 
 def main() -> int:
     parser = build_arg_parser("subscribe to real-time point cloud")
-    parser.add_argument("--seconds", type=float, default=10.0, help="subscription duration")
+    parser.add_argument("--seconds", type=non_negative_seconds, default=10.0, help="subscription duration")
     args = parser.parse_args()
 
     codec = ProtoCodec()
@@ -78,12 +77,12 @@ def main() -> int:
         pts = pcl.get("points", [])
         print(f"  decoded point cloud: {len(pts)} points (scaler={pcl.get('header', {}).get('scaler')})")
 
-    with make_client(args) as client:
-        # Pass MqttCompressMsg so the client automatically decodes the outer layer
-        client.subscribe("lixel/application/report/lio_pcl", "MqttCompressMsg", on_pcl)
-        print(f"Subscribing to real-time point cloud for {args.seconds}s ... (device must be scanning)")
-        time.sleep(args.seconds)
-    return 0
+    # Pass MqttCompressMsg so the client automatically decodes the outer layer
+    return run_subscribe(
+        args,
+        "lixel/application/report/lio_pcl", "MqttCompressMsg", on_pcl,
+        banner=f"Subscribing to real-time point cloud for {args.seconds}s ... (device must be scanning)",
+    )
 
 
 if __name__ == "__main__":

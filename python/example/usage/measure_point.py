@@ -9,7 +9,7 @@ action only supports AC_ADD / AC_REMOVE. Demonstrates adding a measure point.
 
 Note: the measure point feature is only supported by some devices.
 """
-from _common import build_arg_parser, dump, make_client
+from _common import build_arg_parser, run_request
 
 
 def main() -> int:
@@ -19,16 +19,14 @@ def main() -> int:
     parser.add_argument("--label", default="MP-1", help="measure point label")
     args = parser.parse_args()
 
-    with make_client(args) as client:
-        rsp = client.request(
-            req_topic="lixel/application/request/measure_point",
-            req_message="MeasurePointRequest",
-            payload={"action": args.action, "id": args.id, "label": args.label},
-            rsp_topic="lixel/application/response/measure_point",
-            rsp_message="MeasurePointResponse",
-        )
-        dump("MeasurePointResponse", rsp)
-    return 0
+    return run_request(
+        args,
+        req_topic="lixel/application/request/measure_point",
+        req_message="MeasurePointRequest",
+        payload={"action": args.action, "id": args.id, "label": args.label},
+        rsp_topic="lixel/application/response/measure_point",
+        rsp_message="MeasurePointResponse",
+    )
 
 
 if __name__ == "__main__":
