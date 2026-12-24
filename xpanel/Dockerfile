@@ -23,8 +23,11 @@ RUN if [ -n "${APT_MIRROR}" ]; then \
 
 # Ubuntu 20.04 ships pip 20.0.2 / setuptools 45, which cannot build pyproject.toml projects, and
 # patchelf 0.10, which Nuitka's PySide6 plugin rejects (needs >= 0.12), so patchelf comes from pip.
-# The versions below are the ones the packaging was verified with (Python 3.8.10).
+# The versions below are the ones the packaging was verified with (Python 3.8.10). They are
+# repeated in xpanel/requirements-build.txt, which build.sh installs into the container, so
+# change both together (and the versions named in THIRD-PARTY-NOTICES.txt).
 RUN python3 -m venv /opt/xpanel-venv \
     && /opt/xpanel-venv/bin/pip install -U pip setuptools wheel \
     && /opt/xpanel-venv/bin/pip install "PySide6==6.6.3.1" "nuitka==4.3.5" "ordered-set==4.1.0" "zstandard==0.23.0" "patchelf==0.19.3.0" \
+        "numpy==1.24.4" "pyqtgraph==0.13.3" "PyOpenGL==3.1.10" "lz4==4.3.3" \
     && /opt/xpanel-venv/bin/pip list

@@ -46,9 +46,11 @@ protobuf 定义 [`../proto/openapi/aiot_msgs.proto`](../proto/openapi/aiot_msgs.
 
 ## 安装
 
-在本仓库的检出目录里安装客户端库，然后生成 protobuf 模块（pip 不会生成它）：
+在本仓库的检出目录里安装客户端库，然后生成 protobuf 模块（pip 不会生成它）。在干净的 Ubuntu 上，先安装 Python 的
+venv 和 pip 软件包：
 
 ```bash
+sudo apt install python3 python3-venv python3-pip
 python3 -m venv python/venv
 source python/venv/bin/activate
 pip install --upgrade pip

@@ -1,0 +1,13 @@
+# Exact versions that the packaged executable is built with (Ubuntu 20.04 image, Python 3.8.10).
+# xpanel/build.sh installs this file into the build container, so an image that was built before
+# the 3D view existed, or from an older Dockerfile, gets the same versions as a fresh one.
+# Keep it in sync with xpanel/Dockerfile and with the versions named in THIRD-PARTY-NOTICES.txt.
+PySide6==6.6.3.1
+numpy==1.24.4
+pyqtgraph==0.13.3
+PyOpenGL==3.1.10
+lz4==4.3.3
+# Client library dependencies (the newest releases that support Python 3.8)
+protobuf==5.29.6
+paho-mqtt==2.1.0
+grpcio-tools==1.70.0

@@ -2,4 +2,13 @@
 # PySide6 is pinned to 6.6.3.1, the last release that supports Python 3.8
 # (Ubuntu 20.04 system Python) and whose wheels need glibc >= 2.28.
 # The client library itself is installed separately: pip install -e "python[dev]"
+# The upper bounds below are the next release series after the newest versions that were
+# verified (unit tests, --self-test and the 3D view on Python 3.8, 3.10 and 3.12); see
+# xpanel/constraints.txt for the same kind of limits on the client library's dependencies.
 PySide6==6.6.3.1
+# 3D view (LIO point cloud and pose): numpy < 2 because PySide6 6.6.3.1 was built against NumPy 1.x;
+# Python 3.8 also tops out at numpy 1.24.4. lz4 decompresses the LZ4 block payload of lio_pcl.
+numpy>=1.24,<2
+pyqtgraph>=0.13.3,<0.15
+PyOpenGL>=3.1.6,<4.1
+lz4>=4.0,<5

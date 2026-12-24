@@ -1,0 +1,8 @@
+# Upper bounds for the dependencies of the Python client library (python/pyproject.toml) when it is
+# installed for XPanel. They are applied by xpanel/build-venv.sh (pip install -c) and do not change
+# the dependency metadata of the client library itself.
+# Each bound is the next release series after the newest version that was verified with the XPanel
+# unit tests, --self-test and the 3D view.
+protobuf>=5.26,<8
+paho-mqtt>=2.0,<3
+grpcio-tools>=1.60,<2

@@ -21,7 +21,7 @@ case "$cmd" in
     update)
         echo "[i18n] extract strings -> $TS"
         lupdate "$GUI_DIR/control_panel.py" "$GUI_DIR/publish_panel.py" \
-                "$GUI_DIR/subscribe_panel.py" -ts "$TS"
+                "$GUI_DIR/subscribe_panel.py" "$GUI_DIR/lio_viewer_panel.py" -ts "$TS"
         ;;
     release)
         echo "[i18n] compile -> $QM"

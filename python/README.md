@@ -49,9 +49,10 @@ and the documents in [`../docs`](../docs/) are shared with the C++ client.
 ## Installation
 
 Install the client library from a checkout of this repository, then generate the protobuf
-module (pip does not generate it):
+module (pip does not generate it). On a clean Ubuntu, install Python's venv and pip packages first:
 
 ```bash
+sudo apt install python3 python3-venv python3-pip
 python3 -m venv python/venv
 source python/venv/bin/activate
 pip install --upgrade pip

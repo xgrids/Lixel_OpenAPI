@@ -196,14 +196,14 @@ class SubscribePanel(QGroupBox):
 
     def _on_unsub_selected(self) -> None:
         for item in self._sub_list.selectedItems():
-            self._controller.unsubscribe(item.text())
+            self._controller.unsubscribe(item.text(), self._on_raw_message)
             self._sub_list.takeItem(self._sub_list.row(item))
 
     def _on_unsub_all(self) -> None:
         for i in range(self._sub_list.count()):
             item = self._sub_list.item(i)
             if item:
-                self._controller.unsubscribe(item.text())
+                self._controller.unsubscribe(item.text(), self._on_raw_message)
         self._sub_list.clear()
 
     def _add_to_sub_list(self, topic: str) -> None:

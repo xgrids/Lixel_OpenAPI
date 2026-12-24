@@ -65,10 +65,11 @@ set -e
 # so that the staging directory can be removed by the host.
 trap '"'"'chown -R ${HOST_UID}:${HOST_GID} /work /out 2>/dev/null || true'"'"' EXIT
 source /opt/xpanel-venv/bin/activate
-echo "--- Installing the Python client library (non-editable) and grpcio-tools ---"
-pip install --disable-pip-version-check -q "grpcio-tools>=1.60.0"
+echo "--- Installing the pinned dependencies of xpanel/requirements-build.txt (an image built earlier may lack some or have other versions) ---"
+pip install --disable-pip-version-check -q -r /work/xpanel/requirements-build.txt
 echo "--- Generating Protobuf files (matching the protobuf runtime in this image) ---"
 python /work/python/src/generate_proto.py
+echo "--- Installing the Python client library (non-editable) ---"
 pip install --disable-pip-version-check -q /work/python
 pip list
 echo "--- Running Nuitka packaging ---"

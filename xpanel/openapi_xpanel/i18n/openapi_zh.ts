@@ -83,6 +83,109 @@
         <source>Connected: </source>
         <translation>已连接: </translation>
     </message>
+    <message>
+        <source>Control</source>
+        <translation>控制</translation>
+    </message>
+    <message>
+        <source>3D View</source>
+        <translation>3D 视图</translation>
+    </message>
+</context>
+<context>
+    <name>LioViewerPanel</name>
+    <message>
+        <source>Start receiving</source>
+        <translation>开始接收</translation>
+    </message>
+    <message>
+        <source>Stop receiving</source>
+        <translation>停止接收</translation>
+    </message>
+    <message>
+        <source>Clear map</source>
+        <translation>清空地图</translation>
+    </message>
+    <message>
+        <source>Fit view</source>
+        <translation>适配视图</translation>
+    </message>
+    <message>
+        <source>Follow device</source>
+        <translation>跟随设备</translation>
+    </message>
+    <message>
+        <source>Voxel size (m):</source>
+        <translation>体素大小 (m)：</translation>
+    </message>
+    <message>
+        <source>Max points:</source>
+        <translation>点数上限：</translation>
+    </message>
+    <message>
+        <source>Changing the voxel size or the point limit clears the accumulated map.</source>
+        <translation>修改体素大小或点数上限会清空已累积的地图。</translation>
+    </message>
+    <message>
+        <source>Device not connected. Please connect first.</source>
+        <translation>设备未连接，请先连接。</translation>
+    </message>
+    <message>
+        <source>Waiting for data...</source>
+        <translation>等待数据…</translation>
+    </message>
+    <message>
+        <source>Not receiving.</source>
+        <translation>未在接收。</translation>
+    </message>
+    <message>
+        <source>{rate:.1f} frames/s | frame: {frame_points} pts | map: {map} | poses: {poses} | dropped: {dropped}</source>
+        <translation>{rate:.1f} 帧/秒 | 当前帧：{frame_points} 点 | 地图：{map} | 位姿：{poses} | 丢弃：{dropped}</translation>
+    </message>
+    <message>
+        <source>{n} pts</source>
+        <translation>{n} 点</translation>
+    </message>
+    <message>
+        <source>{n} pts (full)</source>
+        <translation>{n} 点（已满）</translation>
+    </message>
+    <message>
+        <source>No data for {n} s. Check the connection and scan state.</source>
+        <translation>{n} 秒无数据，请检查连接和扫描状态。</translation>
+    </message>
+    <message>
+        <source>Map is full ({n} points): new points are not added until the map is cleared.</source>
+        <translation>地图已满（{n} 点）：清空地图前不再新增点。</translation>
+    </message>
+    <message>
+        <source>3D view is not available: {reason}</source>
+        <translation>3D 视图不可用：{reason}</translation>
+    </message>
+    <message>
+        <source>the Qt platform &quot;{platform}&quot; cannot host an OpenGL widget</source>
+        <translation>Qt 平台“{platform}”无法承载 OpenGL 控件</translation>
+    </message>
+    <message>
+        <source>Qt cannot create an OpenGL context (no usable GLX or EGL driver)</source>
+        <translation>Qt 无法创建 OpenGL 上下文（没有可用的 GLX 或 EGL 驱动）</translation>
+    </message>
+    <message>
+        <source>Qt cannot activate its OpenGL context</source>
+        <translation>Qt 无法激活其 OpenGL 上下文</translation>
+    </message>
+    <message>
+        <source>only OpenGL ES is available, the 3D view needs desktop OpenGL 2.0 or newer</source>
+        <translation>只有 OpenGL ES 可用，3D 视图需要桌面版 OpenGL 2.0 或更高版本</translation>
+    </message>
+    <message>
+        <source>OpenGL {version} was found, the 3D view needs OpenGL 2.0 or newer</source>
+        <translation>检测到 OpenGL {version}，3D 视图需要 OpenGL 2.0 或更高版本</translation>
+    </message>
+    <message>
+        <source>Zstd frames are not supported.</source>
+        <translation>不支持 Zstd 压缩帧。</translation>
+    </message>
 </context>
 <context>
     <name>PublishPanel</name>

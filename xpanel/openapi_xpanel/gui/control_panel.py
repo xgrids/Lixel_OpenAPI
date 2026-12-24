@@ -1,9 +1,9 @@
 """
 OpenAPI control panel main window.
 
-Top: a menu bar (Settings / About) and the connection bar; below, the "Publish"
-panel on the left and the "Subscribe" panel on the right (same layout as the
-OpenAPI-XPanel).
+Top: a menu bar (Settings / About) and the connection bar; below, two tabs. "Control"
+holds the "Publish" panel on the left and the "Subscribe" panel on the right (same
+layout as the OpenAPI-XPanel); "3D View" shows the live LIO point cloud and pose.
 
 All user-visible text is wrapped with self.tr() for .ts/.qm localization. The
 language can be switched live from the "Settings" menu (English by default).
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QSplitter,
     QStatusBar,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -31,6 +32,7 @@ from PySide6.QtWidgets import (
 from example.core import ClientOptions
 from openapi_xpanel._build_info import APP_BUILD_TIME, APP_VERSION
 from openapi_xpanel.gui.controller import PanelController
+from openapi_xpanel.gui.lio_viewer_panel import LioViewerPanel
 from openapi_xpanel.gui.publish_panel import PublishPanel
 from openapi_xpanel.gui.subscribe_panel import SubscribePanel
 
@@ -158,17 +160,28 @@ class ControlPanel(QMainWindow):
 
         root.addWidget(self._build_connection_bar())
 
-        # Left: publish panel; right: subscribe panel (draggable splitter)
+        self._tabs = QTabWidget()
+        root.addWidget(self._tabs, 1)
+
+        # Tab 1. Left: publish panel; right: subscribe panel (draggable splitter)
         splitter = QSplitter(Qt.Horizontal)
         self._publish_panel = PublishPanel(self._controller)
         splitter.addWidget(self._publish_panel)
         self._subscribe_panel = SubscribePanel(self._controller)
         splitter.addWidget(self._subscribe_panel)
         splitter.setSizes([500, 700])
-        root.addWidget(splitter, 1)
+        self._tabs.addTab(splitter, "")
+
+        # Tab 2: 3D view of the LIO point cloud and pose
+        self._viewer_panel = LioViewerPanel(self._controller)
+        self._viewer_panel.status_message.connect(self._set_status)
+        self._tabs.addTab(self._viewer_panel, "")
 
         self.setStatusBar(QStatusBar())
         self.retranslate_ui()
+        # tell why the 3D scene is missing (no usable OpenGL) at startup and when its tab is opened
+        self._tabs.currentChanged.connect(self._on_tab_changed)
+        self._show_viewer_unavailable()
 
     def _build_connection_bar(self) -> QWidget:
         bar = QWidget()
@@ -238,6 +251,9 @@ class ControlPanel(QMainWindow):
         self._language_menu.setTitle(self.tr("Language"))
         self._about_menu.setTitle(self.tr("About"))
         self._about_action.setText(self.tr("About"))
+        # Tabs
+        self._tabs.setTabText(0, self.tr("Control"))
+        self._tabs.setTabText(1, self.tr("3D View"))
         # Connection bar
         self._host_label.setText(self.tr("Host"))
         self._port_label.setText(self.tr("Port"))
@@ -280,6 +296,7 @@ class ControlPanel(QMainWindow):
         if self._controller.is_connected():
             self._controller.disconnect()
             self._subscribe_panel.on_disconnected()
+            self._viewer_panel.on_disconnected()
             self._connected = False
             self._conn_btn.setText(self.tr("Connect"))
             self._set_status(self.tr("Disconnected"))
@@ -300,6 +317,7 @@ class ControlPanel(QMainWindow):
             self._set_status(self.tr("Connection failed"))
             return
 
+        self._viewer_panel.on_connected()
         self._connected = True
         self._conn_btn.setText(self.tr("Disconnect"))
         self._set_status(self.tr("Connected: ") + f"{options.host}:{options.port}")
@@ -307,6 +325,16 @@ class ControlPanel(QMainWindow):
     def _set_status(self, text: str) -> None:
         self.statusBar().showMessage(text)
 
+    def _show_viewer_unavailable(self) -> None:
+        text = self._viewer_panel.unavailable_text()
+        if text:
+            self._set_status(text)
+
+    def _on_tab_changed(self, index: int) -> None:
+        if self._tabs.widget(index) is self._viewer_panel:
+            self._show_viewer_unavailable()
+
     def closeEvent(self, event):  # noqa: N802
+        self._viewer_panel.shutdown()
         self._controller.disconnect()
         super().closeEvent(event)

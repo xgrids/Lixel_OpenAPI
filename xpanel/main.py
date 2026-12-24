@@ -74,14 +74,20 @@ def _self_test(window: "ControlPanel") -> int:
     starts the event loop, so it also works with QT_QPA_PLATFORM=offscreen. Pending
     events are processed once so that a language chosen with --lang is already applied
     (Qt delivers the language change as a queued event); with ``--lang zh`` the printed
-    key_label is Chinese only if the .qm file was found.
+    key_label is Chinese only if the .qm file was found. ``protobuf`` is the protobuf
+    implementation in use (upb is the C implementation); ``gl_modules`` tells whether the
+    OpenGL modules of the 3D view import (``ok``).
     """
     import PySide6
+    from google.protobuf.internal import api_implementation
+
+    from openapi_xpanel.viewer.view_widget import probe_gl_modules
 
     QApplication.processEvents()
     print(
-        "XPANEL_SELF_TEST_OK version=%s qt=%s key_label=%s"
-        % (APP_VERSION, PySide6.__version__, window._key_label.text())
+        "XPANEL_SELF_TEST_OK version=%s qt=%s key_label=%s protobuf=%s gl_modules=%s"
+        % (APP_VERSION, PySide6.__version__, window._key_label.text(),
+           api_implementation.Type(), probe_gl_modules())
     )
     return 0
 

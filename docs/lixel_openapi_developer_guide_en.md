@@ -494,6 +494,12 @@ UI structure:
   - Current subscription list + Unsub selected / Unsub all
   - Received messages (summary list, auto scroll) + View detail / Clear;
     double-click to see the full decoded content
+- "3D View" tab (next to the "Control" tab that holds the two panels above): shows
+  the live point cloud (`lixel/application/report/lio_pcl`), an accumulated map, the
+  trajectory and the device pose (`lixel/application/report/lio_pose`). It only
+  subscribes and never publishes; start and stop scanning with the "Publish" panel.
+  The scene needs OpenGL 2.0 or newer; without it, the tab shows the reason and the
+  "Control" tab and everything else keep working. Details are in `xpanel/README.md`.
 
 > Publishing only sends a request and does not block the UI; **responses and
 > reports are all viewed in the "Subscribe" panel on the right.** So before
