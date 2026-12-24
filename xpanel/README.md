@@ -118,6 +118,16 @@ Command-line arguments of `xpanel/main.py`:
 | `--lang zh` | Start with the Chinese UI (default: English) |
 | `--self-test` | Hidden check option: build the main window, print one `XPANEL_SELF_TEST_OK ...` line, exit with code 0 without showing a window. The line ends with `protobuf=<implementation>` (`upb` is the C implementation) and `gl_modules=ok` when the OpenGL modules of the 3D view import. Used to check a packaged executable on a new system, together with `QT_QPA_PLATFORM=offscreen` |
 
+protobuf runs its C implementation (upb) by default. If it causes trouble on a system, start the
+program (also the packaged executable) with the pure Python implementation by setting the variable
+**before** the start, because protobuf reads it when it is first imported:
+
+```bash
+PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python ./OpenAPI-XPanel
+PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python python xpanel/main.py
+```
+
+`--self-test` then prints `protobuf=python`.
 
 ## Connecting to a device
 

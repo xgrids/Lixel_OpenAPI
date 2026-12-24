@@ -108,6 +108,15 @@ protobuf、paho-mqtt、grpcio-tools 的上限在 [constraints.txt](constraints.t
 | `--lang zh` | 以中文界面启动（默认英文） |
 | `--self-test` | 隐藏的检查参数：构造主窗口，打印一行 `XPANEL_SELF_TEST_OK ...`，不显示窗口，以退出码 0 退出。该行末尾是 `protobuf=<实现类型>`（`upb` 表示 C 实现）和 `gl_modules=ok`（3D 视图的 OpenGL 模块能导入时）。配合 `QT_QPA_PLATFORM=offscreen` 用来在新系统上检查打包出的可执行程序 |
 
+protobuf 默认运行它的 C 实现（upb）。如果它在某个系统上出问题，可以改用纯 Python 实现启动程序（打包好的可执行程序同样适用），
+方法是在程序**启动之前**设置环境变量，因为 protobuf 在首次导入时才读取它：
+
+```bash
+PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python ./OpenAPI-XPanel
+PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python python xpanel/main.py
+```
+
+这时 `--self-test` 会打印 `protobuf=python`。
 
 ## 连接设备
 

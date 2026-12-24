@@ -17,8 +17,6 @@ from __future__ import annotations
 import os
 import sys
 
-os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
-
 # Directory of this file: assets/ sits next to it. The OpenAPI client library comes
 # from the installed package (pip install -e python), so sys.path is not changed.
 _ROOT = os.path.dirname(os.path.abspath(__file__))

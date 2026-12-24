@@ -14,9 +14,6 @@ from __future__ import annotations
 import os
 import sys
 
-# Pure Python implementation, to avoid upb C extension incompatibility across environments
-os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
-
 from google.protobuf import json_format  # noqa: E402
 from google.protobuf.message import Message  # noqa: E402
 

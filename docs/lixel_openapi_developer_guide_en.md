@@ -181,10 +181,16 @@ python python/src/generate_proto.py
 ```
 
 > Generation uses the current environment's `grpc_tools.protoc`, keeping the
-> gencode version consistent with the runtime protobuf version. At runtime it is
-> recommended to set `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` (already the
-> default in this project) to avoid upb C-extension incompatibilities across
-> environments.
+> gencode version consistent with the runtime protobuf version. This project no
+> longer forces the pure Python implementation: at runtime protobuf's bundled upb
+> (C implementation) is used by default, which decodes faster. If the upb
+> extension is unusable in some environment, set
+> `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` to fall back to pure Python. Set it
+> **before** the program starts, because protobuf reads it when it is first imported
+> (for example `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python python xpanel/main.py`, or
+> `export` it in the shell first). It also works for the packaged `OpenAPI-XPanel`
+> executable. `OpenAPI-XPanel --self-test` prints the implementation in use as
+> `protobuf=upb` or `protobuf=python`.
 
 ### 3.2 JSON ↔ Protobuf
 

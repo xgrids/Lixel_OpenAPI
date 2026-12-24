@@ -162,9 +162,13 @@ python python/src/generate_proto.py
 ```
 
 > 生成使用当前环境的 `grpc_tools.protoc`，确保 gencode 版本与运行时
-> protobuf 版本一致。运行时建议设置
-> `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python`（本项目已默认设置），
-> 以避免不同环境下 upb C 扩展不兼容。
+> protobuf 版本一致。本项目不再强制纯 Python 实现，运行时默认使用 protobuf
+> 自带的 upb（C 实现），解码更快。若某个环境的 upb 扩展不可用，可设置环境变量
+> `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` 回退到纯 Python 实现。该变量必须在
+> 程序**启动之前**设置，因为 protobuf 在首次导入时读取它（例如
+> `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python python xpanel/main.py`，或先在 shell 里
+> `export`）。打包好的 `OpenAPI-XPanel` 可执行文件同样适用。`OpenAPI-XPanel --self-test`
+> 会以 `protobuf=upb` 或 `protobuf=python` 打印当前使用的实现。
 
 ### 3.2 JSON ↔ Protobuf
 
