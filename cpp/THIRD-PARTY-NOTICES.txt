@@ -111,7 +111,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Copyright (c) The OpenSSL Project Authors
 OpenSSL 3.x is licensed under Apache-2.0. Dynamically linked; provided by the target system.
 Build host version: 3.0.2.
-【待核对：目标设备上的 OpenSSL 版本；若为 1.1.x，则适用 OpenSSL/SSLeay 双许可，需换用对应声明】
 
 
                                  Apache License

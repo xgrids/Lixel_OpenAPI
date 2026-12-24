@@ -20,8 +20,6 @@ This product uses the Qt libraries and the PySide6 bindings (QtCore, QtGui, QtWi
 under the terms of the GNU Lesser General Public License, version 3 (LGPL-3.0).
 The complete corresponding source code of the versions used is available from the
 addresses listed above.
-【待法务确认：说明用户如何替换 Qt / PySide 库】
-【待补：包内附 LICENSES/GPL-3.0.txt，LGPL-3.0 通过引用并入 GPL-3.0】
 
                    GNU LESSER GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -254,7 +252,6 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 4. CPython runtime (embedded by Nuitka)
    https://www.python.org/
 --------------------------------------------------------------------------------
-【待核对：发布构建环境实际使用的 Python 版本与版权年份】
 Version reproduced below is from Python 3.10.12.
 
 PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2
