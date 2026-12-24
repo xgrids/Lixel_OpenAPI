@@ -21,7 +21,7 @@ Lixel_OpenAPI/
 |---|---|---|
 | What you get | 18 example scripts, a reusable client library | A client library and the same 18 examples as command line programs |
 | Platforms | Linux | Linux |
-| Status | Released: 2.0.1 | Released: 2.0.1 (what has been verified is listed in its README) |
+| Status | Released: 2.1.0 | Released: 2.1.0 (what has been verified is listed in its README) |
 | Start here | [python/README.md](python/README.md) | [cpp/README.md](cpp/README.md) |
 
 Both talk to the device with the same MQTT topics and the same protobuf definition
@@ -39,6 +39,17 @@ The system libraries it needs (`libxcb-cursor0` and other Qt runtime libraries) 
 - [`docs/lixel_openapi_developer_guide_zh.md`](docs/lixel_openapi_developer_guide_zh.md) — developer guide (Chinese)
 - [`docs/lixel_openapi_protocol_reference_en.md`](docs/lixel_openapi_protocol_reference_en.md) — protocol reference (English)
 - [`docs/lixel_openapi_protocol_reference_zh.md`](docs/lixel_openapi_protocol_reference_zh.md) — protocol reference (Chinese)
+
+## What changes in 2.1.0
+**OpenAPI-XPanel has a 3D view.** The new "3D View" tab shows the live point cloud (`lixel/application/report/lio_pcl`), an accumulated map, the trajectory and the device pose (`lixel/application/report/lio_pose`). It only subscribes; start and stop scanning in the "Publish" panel on the "Control" tab. The scene needs OpenGL 2.0 or newer. Where that is not available the tab shows the reason, and the rest of XPanel keeps working. Details: [xpanel/README.md](xpanel/README.md).
+
+**protobuf: upb by default.** The Python client library no longer forces the pure Python implementation of protobuf; the bundled upb (C implementation) is used, which decodes faster. If the upb extension is unusable in some environment, set `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` before the program starts (protobuf reads it when it is first imported); this also works for the packaged `OpenAPI-XPanel` executable. `OpenAPI-XPanel --self-test` prints the implementation in use as `protobuf=upb` or `protobuf=python`. See section 3.1 of the developer guide ([English](docs/lixel_openapi_developer_guide_en.md), [中文](docs/lixel_openapi_developer_guide_zh.md)).
+
+**The Python examples end with the same exit status as the C++ examples.** `0` success; `1` could not connect, no response, or the connection was lost; `2` a bad option or value; `3` the device answered with an error code (the response is printed anyway); `130` interrupted with Ctrl-C. `modeling.py` has more codes, listed in its file header and in [python/example/usage/README.md](python/example/usage/README.md). Compared with 2.0.x: an answer with an error code used to end with `0` and now ends with `3`; a failed connection used to end with a Python traceback and now prints one line and ends with `1`; a request whose action or enum name does not exist used to be sent with the default value and is now refused with `2` before anything is sent; `--timeout` also limits the time to connect. A script that calls the examples and only tests for `0` as success needs no change, unless it relied on `0` for an error answer.
+
+**The statements about RTSP and HTTP access in the protocol reference are corrected** ([English](docs/lixel_openapi_protocol_reference_en.md), [中文](docs/lixel_openapi_protocol_reference_zh.md)). Section 5 said that a device pushes at most one camera stream at a time; how many streams can be pulled at the same time depends on the model (Lixel L2Pro 1, Lixel K2 up to 3 with one client per camera, Lixel L3 up to 3 connections in total), and a client is registered when it sends `DESCRIBE`. The HTTP access part of section 7 now says that the project URLs use `/udisk/` for a project on a USB drive and `/sdcard/` for an L3 project on the TF card, and where `<host>` comes from.
+
+**Programs written for 2.0.x need no change.** The Python client library (`example.core`) keeps its interface, and the C++ headers, sources, examples and tests are the same as in 2.0.1; only the version number differs. To check this, the 18 example scripts of 2.0.1 were run unchanged against the 2.1.0 library and a fake device: all 18 printed their responses and ended with status `0`. The only difference a program can see is the protobuf implementation above; a program that needs the pure Python implementation sets the environment variable itself.
 
 ## What changes in 2.0.1
 

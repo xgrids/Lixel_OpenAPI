@@ -4,7 +4,7 @@
 # xpanel/build.sh builds this image automatically as xpanel-build-focal:latest. The image does not
 # contain any repository files; the repository is mounted at run time.
 # If archive.ubuntu.com is not reachable, set XPANEL_APT_MIRROR when running build.sh,
-# e.g. XPANEL_APT_MIRROR=<your apt mirror>/ubuntu ./xpanel/build.sh V2.0.0
+# e.g. XPANEL_APT_MIRROR=<your apt mirror>/ubuntu ./xpanel/build.sh V2.1.0
 FROM ubuntu:20.04
 ARG APT_MIRROR=
 

@@ -21,7 +21,7 @@ Lixel_OpenAPI/
 |---|---|---|
 | 提供内容 | 18 个示例脚本、可复用客户端库 | 客户端库，以及同样的 18 个示例（命令行程序） |
 | 平台 | Linux | Linux |
-| 状态 | 已发布：2.0.1 | 已发布：2.0.1（验证情况见其 README） |
+| 状态 | 已发布：2.1.0 | 已发布：2.1.0（验证情况见其 README） |
 | 从这里开始 | [python/README.zh-CN.md](python/README.zh-CN.md) | [cpp/README.zh-CN.md](cpp/README.zh-CN.md) |
 
 两种方式使用同一套 MQTT 主题和同一份 protobuf 定义
@@ -37,6 +37,17 @@ Ubuntu 20.04 / 22.04 / 24.04（x86_64）上，并把 Python 客户端库作为�
 - [`docs/lixel_openapi_developer_guide_zh.md`](docs/lixel_openapi_developer_guide_zh.md) —— 开发者指南（中文）
 - [`docs/lixel_openapi_protocol_reference_en.md`](docs/lixel_openapi_protocol_reference_en.md) —— 协议参考（英文）
 - [`docs/lixel_openapi_protocol_reference_zh.md`](docs/lixel_openapi_protocol_reference_zh.md) —— 协议参考（中文）
+
+## 2.1.0 的变化
+**OpenAPI-XPanel 新增 3D 视图。**新的「3D 视图」页显示实时点云（`lixel/application/report/lio_pcl`）、累积地图、轨迹和设备位姿（`lixel/application/report/lio_pose`）。它只订阅，不发布；开始和停止扫描请在「控制」页的「发布」面板里操作。画面需要 OpenGL 2.0 或更高版本，不满足时该页显示原因，XPanel 的其余功能照常使用。详见 [xpanel/README.zh-CN.md](xpanel/README.zh-CN.md)。
+
+**protobuf：默认使用 upb。**Python 客户端库不再强制使用 protobuf 的纯 Python 实现，改用自带的 upb（C 实现），解码更快。如果某个环境里 upb 扩展不能用，在程序启动**之前**设置 `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python`（protobuf 在第一次导入时读取它）；打包好的 `OpenAPI-XPanel` 可执行程序同样有效。`OpenAPI-XPanel --self-test` 会用 `protobuf=upb` 或 `protobuf=python` 打印正在使用的实现。见开发者指南 3.1 节（[English](docs/lixel_openapi_developer_guide_en.md)、[中文](docs/lixel_openapi_developer_guide_zh.md)）。
+
+**Python 示例的退出码与 C++ 示例一致。**`0` 成功；`1` 连不上、没有响应或连接中断；`2` 选项或取值有误；`3` 设备回答了错误码（响应照常打印）；`130` 被 Ctrl-C 中断。`modeling.py` 另有几个退出码，写在它的文件头和 [python/example/usage/README.md](python/example/usage/README.md) 里。与 2.0.x 相比：回答了错误码时以前退出码是 `0`，现在是 `3`；连接失败以前以 Python 回溯结束，现在打印一行原因并以 `1` 退出；动作或枚举名不存在的请求，以前会按默认值发出去，现在在发送之前就以 `2` 拒绝；`--timeout` 同时限制连接的等待时间。只把 `0` 当成功的调用脚本不用改，除非它依赖「设备回错误码时也是 `0`」。
+
+**协议参考里关于 RTSP 和 HTTP 访问的说法已更正**（[English](docs/lixel_openapi_protocol_reference_en.md)、[中文](docs/lixel_openapi_protocol_reference_zh.md)）。第 5 节原先写设备同一时刻最多推送一路相机视频流；实际上能同时拉几路因机型而异（Lixel L2Pro 1 路，Lixel K2 最多 3 路且每个相机只保留一个客户端，Lixel L3 全设备最多 3 个连接），并且客户端在发送 `DESCRIBE` 时就被登记。第 7 节的 HTTP 访问部分补充了：工程在 U 盘上时 URL 用 `/udisk/`，Lixel L3 在 TF 卡上的工程用 `/sdcard/`，以及 `<host>` 的来源。
+
+**为 2.0.x 编写的程序无需修改。**Python 客户端库（`example.core`）的接口不变，C++ 头文件、源码、示例和测试与 2.0.1 相同，只有版本号不同。为此把 2.0.1 的 18 个示例脚本原封不动地对 2.1.0 的库和一台假设备运行了一遍：18 个都打印了响应，退出码都是 `0`。程序唯一可能察觉的差别是上面的 protobuf 实现；需要纯 Python 实现的程序自己设置那个环境变量即可。
 
 ## 2.0.1 的变化
 

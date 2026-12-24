@@ -4,7 +4,7 @@
 # The image xpanel-build-focal:latest is built from xpanel/Dockerfile if it does not exist yet.
 # Requires Docker and network access (apt, pip).
 # Usage: ./xpanel/build.sh [version]   version is optional, defaults to V0.0.0
-#        e.g.: ./xpanel/build.sh V2.0.0
+#        e.g.: ./xpanel/build.sh V2.1.0
 # Optional environment variable: XPANEL_APT_MIRROR=<your apt mirror>/ubuntu
 #        (apt mirror used only when the image is built, for hosts that cannot reach archive.ubuntu.com)
 # Output: xpanel/dist/OpenAPI-XPanel, plus xpanel/dist/LICENSE.txt and xpanel/dist/THIRD-PARTY-NOTICES.txt

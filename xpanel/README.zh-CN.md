@@ -164,7 +164,7 @@ XPANEL_LIO_REPLAY=<路径>/pcl_raw.bin xpanel/venv/bin/python -m unittest discov
 ## 构建可执行程序
 
 ```bash
-./xpanel/build.sh V2.0.0       # 版本号可选，默认 V0.0.0
+./xpanel/build.sh V2.1.0       # 版本号可选，默认 V0.0.0
 # 产出：xpanel/dist/OpenAPI-XPanel，同目录还有 LICENSE.txt 和 THIRD-PARTY-NOTICES.txt
 ```
 
@@ -172,7 +172,7 @@ XPANEL_LIO_REPLAY=<路径>/pcl_raw.bin xpanel/venv/bin/python -m unittest discov
 可执行程序一致；这些版本与 [Dockerfile](Dockerfile) 以及 `THIRD-PARTY-NOTICES.txt` 里写的版本相同。
 
 `build.sh` 需要 Docker 和网络（如果你的网络访问不到 `archive.ubuntu.com`，设置 `XPANEL_APT_MIRROR`，
-例如 `XPANEL_APT_MIRROR=<你的 apt 镜像地址>/ubuntu ./xpanel/build.sh V2.0.0`；该变量只在构建镜像时使用）。它在镜像 `xpanel-build-focal:latest`（Ubuntu 20.04、系统自带
+例如 `XPANEL_APT_MIRROR=<你的 apt 镜像地址>/ubuntu ./xpanel/build.sh V2.1.0`；该变量只在构建镜像时使用）。它在镜像 `xpanel-build-focal:latest`（Ubuntu 20.04、系统自带
 Python 3.8、Nuitka、PySide6 6.6.3.1）中构建，镜像不存在时按 [Dockerfile](Dockerfile) 自动构建。
 脚本处理的是 `xpanel/`、`python/`、`proto/` 和 `LICENSE.txt` 的暂存副本：版本号和构建时间写进副本里的
 `openapi_xpanel/_build_info.py`，protobuf 模块在容器内生成，所以检出目录里的源文件不会被改动。

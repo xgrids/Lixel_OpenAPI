@@ -9,7 +9,7 @@
 > English version: [README.md](README.md)。
 
 ## 当前状态
-**已发布：2.0.1，仅支持 Linux。**客户端库和 18 个命令行示例已实现：MQTT/MQTTS 连接、请求/响应、订阅、JSON 转换、
+**已发布：2.1.0，仅支持 Linux。**客户端库和 18 个命令行示例已实现：MQTT/MQTTS 连接、请求/响应、订阅、JSON 转换、
 点云解码、扫描流程。目前没有 `install` 和 CMake 包导出，使用方式见下文的 `add_subdirectory`。
 
 已验证与未验证。下表是 1.1.x 时留下的记录，另加 2.0.0 新增的对 L3 的测试。对 2.0.0 还重复了构建和
@@ -17,6 +17,8 @@
 AddressSanitizer 运行和 L2Pro 测试。对 2.0.1 又重复了一次构建和完整的 `ctest`（99 项，CMake 3.22.1、
 GCC 11.4.0，包含 `broker_integration` 和 `examples_e2e`）全部通过。`device_config` 的上电自启动由设备线上
 字节测试（`Codec.PowerOnAutoStartMatchesTheDeviceWireFormat`）和 `examples_e2e` 覆盖。
+2.1.0 没有改动 C++ 代码：头文件、源码、示例和测试都与 2.0.1 相同，只有 `CMakeLists.txt` 里的版本号不同。对 2.1.0 重复了一次
+构建和完整的 `ctest`（99 项，CMake 3.22.1、GCC 11.4.0，包含 `broker_integration` 和 `examples_e2e`），全部通过。
 
 | 已验证 | 方式 |
 |--------|------|

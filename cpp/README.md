@@ -9,7 +9,7 @@ Both use the **same MQTT topics and the same protobuf definition**
 > 中文版见 [README.zh-CN.md](README.zh-CN.md)。
 
 ## Status
-**Released: 2.0.1, Linux only.** The client library and the 18 command line examples are implemented:
+**Released: 2.1.0, Linux only.** The client library and the 18 command line examples are implemented:
 connect over MQTT or MQTTS, request/response, subscriptions, JSON conversion, point cloud
 decoding and the scan flow. There is no `install` or CMake package export yet: use it with
 `add_subdirectory` (see below).
@@ -21,6 +21,9 @@ have also been repeated; the AddressSanitizer run and the L2Pro test have not. F
 and the full `ctest` run (99 tests, CMake 3.22.1, GCC 11.4.0, including `broker_integration` and
 `examples_e2e`) pass. The power-on auto start of `device_config` is covered by the device wire
 bytes test (`Codec.PowerOnAutoStartMatchesTheDeviceWireFormat`) and by `examples_e2e`.
+2.1.0 changes no C++ code: the headers, sources, examples and tests are the same as in 2.0.1, and only the version
+number in `CMakeLists.txt` differs. For 2.1.0 the build and the full `ctest` run (99 tests, CMake 3.22.1, GCC 11.4.0,
+including `broker_integration` and `examples_e2e`) were repeated and pass.
 
 | Verified | How |
 |----------|-----|

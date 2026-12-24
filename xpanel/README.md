@@ -188,7 +188,7 @@ screenshot.
 ## Building the executable
 
 ```bash
-./xpanel/build.sh V2.0.0       # version is optional, defaults to V0.0.0
+./xpanel/build.sh V2.1.0       # version is optional, defaults to V0.0.0
 # Output: xpanel/dist/OpenAPI-XPanel, plus LICENSE.txt and THIRD-PARTY-NOTICES.txt next to it
 ```
 
@@ -197,7 +197,7 @@ build container, so a new image and an older one produce the same executable; th
 [Dockerfile](Dockerfile) and the versions in `THIRD-PARTY-NOTICES.txt`.
 
 `build.sh` needs Docker and network access (if `archive.ubuntu.com` is not reachable from your network,
-set `XPANEL_APT_MIRROR`, for example `XPANEL_APT_MIRROR=<your apt mirror>/ubuntu ./xpanel/build.sh V2.0.0`;
+set `XPANEL_APT_MIRROR`, for example `XPANEL_APT_MIRROR=<your apt mirror>/ubuntu ./xpanel/build.sh V2.1.0`;
 the variable is used only when the image is built). It builds inside the image
 `xpanel-build-focal:latest` (Ubuntu 20.04, system Python 3.8, Nuitka, PySide6 6.6.3.1), and
 builds that image from [Dockerfile](Dockerfile) when it does not exist. It works on a staging
