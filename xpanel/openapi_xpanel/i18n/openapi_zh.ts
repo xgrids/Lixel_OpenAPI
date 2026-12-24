@@ -210,6 +210,14 @@
         <translation>输入 JSON 格式的消息内容...</translation>
     </message>
     <message>
+        <source>Note: </source>
+        <translation>说明：</translation>
+    </message>
+    <message>
+        <source>Tip: </source>
+        <translation>提示：</translation>
+    </message>
+    <message>
         <source>Subscribe to the response in the &quot;Subscribe&quot; panel on the right: </source>
         <translation>响应请在右侧“订阅消息”面板订阅：</translation>
     </message>

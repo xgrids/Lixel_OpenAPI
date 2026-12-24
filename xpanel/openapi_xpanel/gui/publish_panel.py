@@ -131,18 +131,20 @@ class PublishPanel(QGroupBox):
         if itf is None:
             self._desc_label.setText("")
             return
-        parts = [f"📖 {self.tr(itf.name)}: {self.tr(itf.description)}"]
+        parts = [f"{self.tr(itf.name)}: {self.tr(itf.description)}"]
         if itf.notes:
-            parts.append(f"📌 {self.tr(itf.notes)}")
+            parts.append(self.tr("Note: ") + self.tr(itf.notes))
         if itf.response is not None:
             parts.append(
-                "💡 " + self.tr("Subscribe to the response in the \"Subscribe\" "
-                                "panel on the right: ")
+                self.tr("Tip: ")
+                + self.tr("Subscribe to the response in the \"Subscribe\" "
+                          "panel on the right: ")
                 + itf.response.topic)
         elif itf.report is not None:
             parts.append(
-                "💡 " + self.tr("Subscribe to the report in the \"Subscribe\" "
-                                "panel on the right: ")
+                self.tr("Tip: ")
+                + self.tr("Subscribe to the report in the \"Subscribe\" "
+                          "panel on the right: ")
                 + itf.report.topic)
         self._desc_label.setText("\n".join(parts))
 
