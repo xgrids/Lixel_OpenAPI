@@ -67,96 +67,53 @@ There are two typical interaction patterns:
 
 ### 2.1 Connection Parameters
 
-Each product model supports only one of the connection modes (not both):
+From 2.0.0 onward, this SDK supports only the Lixel L3, Lixel K2 and Lixel L2Pro. V2.x documentation covers wired connections only. Each model supports exactly one MQTT connection mode in the table:
 
 | Protocol | Port | Username | Password | Product model |
 |----------|------|----------|----------|---------------|
-| MQTT | 1883 | - | - | K1/L2PRO |
-| MQTTS | 8883 | *(provided by the vendor)* | *(provided by the vendor)* | Other products (except K1/L2PRO) |
+| MQTT | 1883 | not needed | not needed | Lixel L2Pro |
+| MQTTS | 8883 | provided by XGRIDS after OpenAPI purchase | provided by XGRIDS after OpenAPI purchase | Lixel L3, Lixel K2 |
 
-> K1/L2PRO support MQTT only; other products support MQTTS only. Each product
-> supports exactly one protocol.
+> MQTTS uses TLS. The Python client and OpenAPI-XPanel currently do not verify the device certificate (`CERT_NONE` + `tls_insecure`); do not use them on an untrusted network. The C++ client verifies it by default. See [TLS certificate checks](../cpp/README.md#tls-certificate-checks) for the options and the K2/L3 CA certificate ([`certs/lixel_mqtts_ca.crt`](../certs/lixel_mqtts_ca.crt)).
 
-> MQTTS uses TLS. The Python client and OpenAPI-XPanel do not verify the device certificate
-> (`CERT_NONE` + `tls_insecure`). The C++ client verifies it by default; see
-> [TLS certificate checks](../cpp/README.md#tls-certificate-checks) for the options and for the
-> CA certificate of the K2 and L3 ([`certs/lixel_mqtts_ca.crt`](../certs/lixel_mqtts_ca.crt)).
-> When MQTTS is selected in the GUI, enter the username/password provided by the vendor manually.
+### 2.2 OpenAPI License and Legacy Key
 
-### 2.2 OpenAPI Key (optional)
+New 2.x integrations use the device OpenAPI license only. After the license is activated, leave `openapi_key` empty and the client sends no key. XGRIDS grants the license; this SDK cannot grant one.
 
-**Since version 2.0.0, a device that holds an active OpenAPI authorization (`active`) needs
-no OpenAPI Key.** Leave `openapi_key` empty (the default) and the client sends no key. The
-authorization is granted by XGRIDS; this SDK cannot grant it.
+| License state | Request without a key |
+|---------------|-----------------------|
+| `active` | executed normally |
+| `none` | `EC_ProtoError`, `desc` = `openapi auth error` |
+| `expired` | `EC_ProtoError`, `desc` = `openapi license exhausted` |
 
-A device that is still on the earlier key-based scheme (the scheme of versions 1.x) keeps
-working as before: it needs a valid `openapi_key` in the `Header` of every request, which is
-provided by XGRIDS. A valid key is also accepted by every other kind of device, so the same
-program can talk to all of them; set the key only for a device that needs it.
+These errors are returned immediately; they are not request timeouts. `openapi_license` (4.2) is the exception and does not check a key. Legacy firmware without OpenAPI-license support has no such topic, so that request times out.
 
-| Device | Without a key (or with a wrong key) | With a valid key |
-|--------|-------------------------------------|------------------|
-| Authorized (`active`) | works | works (not metered) |
-| Authorization used up (`expired`) | `EC_ProtoError`, `desc` = `openapi license exhausted` | works |
-| Supports authorization but not authorized (`none`) | `EC_ProtoError`, `desc` = `openapi auth error` | works |
-| Earlier key-based scheme (the heartbeat has no `Features`) | `EC_ProtoError`, `desc` = `openapi auth error` | works |
+**OpenAPI Key is only for migrating an existing 1.x program.** `Header.openapi_key` remains in the wire format for compatibility. An existing 1.x program may keep its previous behavior, or remove `openapi_key=` / `--key` after the device has an active OpenAPI license.
 
-A wrong key is treated like no key. For the 12 request/response interfaces that check the key, in
-every `EC_ProtoError` case above the device replies with that error instead of staying silent, so
-it is not a timeout. `openapi_license` (4.2) is not one of them: it does not check the key, and a
-device whose heartbeat `Features` has no `"openapi_license"` has no such topic, does not respond,
-and the request times out.
-
-**Which kind of device is it?** Read the heartbeat (`lixel/application/report/heartbeat`).
-`Features` containing `"openapi_license"` means the firmware supports OpenAPI authorization;
-`OpenapiLicenseState` is then `none`, `active` or `expired` (the field is left out while the
-device cannot read its authorization state). A heartbeat without `Features`, or with a
-`Features` array that does not contain `"openapi_license"`, comes from a device on the earlier
-key-based scheme. `ProtocolVersion` is still `"3.0.0"` and cannot tell the two apart. See
-protocol reference 3.1.
-
-- GUI: the "OpenAPI Key (optional)" field of the top connection bar. Leave it empty for a
-  device that holds an active OpenAPI authorization. When you "Load template" for publishing,
-  a key that was entered is written into `header.openapi_key`; with no key nothing is written.
-- Code: set `ClientOptions.openapi_key` only when a key is needed; `request()` / `publish()`
-  then fill it into `header.openapi_key` automatically.
+Do not request or use a key for a new 2.x integration. Contact XGRIDS when a license is missing or exhausted.
 
 ```python
 from example.core import ClientOptions, OpenApiClient
 
-# A device that holds an active OpenAPI authorization: no key.
+# New 2.x integration: the device has an active OpenAPI license; send no key.
 with OpenApiClient(ClientOptions(host="192.168.55.1")) as client:
     ...
 
-# A device on the earlier key-based scheme, or one whose authorization is missing or used up:
-# set the key.
-opts = ClientOptions(host="192.168.55.1", openapi_key="<provided by XGRIDS>")
-with OpenApiClient(opts) as client:
-    ...  # header.openapi_key is filled automatically
+# Keep a legacy key only while migrating an existing 1.x program.
+legacy = ClientOptions(host="192.168.55.1", openapi_key="<legacy key from XGRIDS>")
 ```
 
-**Interfaces that need no key.** On a device with an `active` authorization, all 12
-request/response interfaces of section 4 other than `openapi_license` need no key. `openapi_license` (4.2)
-needs no key in any authorization state and is not metered.
+**How to confirm the license state.** Subscribe to `lixel/application/report/heartbeat`. When `Features` contains `"openapi_license"`, `OpenapiLicenseState` is `none`, `active` or `expired`; it is omitted while the state is temporarily unavailable. `ProtocolVersion` remains `"3.0.0"` and cannot identify license support.
 
-**Metering.** Only a recording started without a key is metered: a `modeling` request with
-`AC_START` that carries no key uses up recording minutes of the authorization, and a
-recording started with a valid key uses none. Each full 60 seconds uses 1 minute, and the part
-of less than 60 seconds left when the recording ends uses 1 more minute (a 150-second recording
-uses 3 minutes). When the minutes run out, the device stops that recording through the normal
-stop procedure, so the data already recorded is saved as usual, and the authorization state of
-the device becomes `expired`. From then on a request without a key is answered with
-`openapi license exhausted`, while a request with a valid key still works. This SDK cannot
-grant or install an authorization; read the authorization state from the heartbeat, and query the
-authorization code and the remaining minutes with `openapi_license` (4.2).
+**Metering:**
 
-**Upgrading from 1.x.** Programs written for 1.x need no change: a request with a valid key
-is handled exactly as in 1.x and is not metered. To go without a key, the device must already
-hold an OpenAPI authorization; then stop passing a key (remove `openapi_key=` / `--key`).
+- A recording started by a keyless `modeling` request (`AC_START`) consumes licensed minutes.
+- Every complete 60 seconds consumes one minute; a final partial interval consumes one more minute.
+- When the minutes run out, the device follows its normal stop flow and keeps data already saved. Later requests return `openapi license exhausted`.
 
 ### 2.3 Common Header Fields
 
-The first field of every request/response/report message is usually a `Header`:
+Except for the JSON heartbeat, every public protobuf request, response and report message has a `Header` as field 1:
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -165,7 +122,7 @@ The first field of every request/response/report message is usually a `Header`:
 | `scaler` | sint64 | Scale factor (used by point cloud, etc.) |
 | `device_id` | string | Device ID (generated by the device) |
 | `session_id` | string | Session ID (generated by the request/report side) |
-| `openapi_key` | string | API key (optional; not needed for a device with an active OpenAPI authorization) |
+| `openapi_key` | string | Legacy API key; existing 1.x migrations only. Leave empty for V2.x |
 
 ---
 
@@ -281,8 +238,8 @@ the remaining recording minutes in `info` of the response.
 - No key is needed. The query works in all three states (`none`, `active`, `expired`) and also
   when the device is not activated. It is not metered and uses no recording minutes.
 - Only a device whose heartbeat `Features` contains `"openapi_license"` has this topic; read the
-  heartbeat before you send the query (see 2.2). Any other device (earlier key-based scheme) does
-  not respond and the request times out.
+  heartbeat before you send the query (see 2.2). Legacy 1.x firmware has no such topic, so
+  the request times out.
 - This SDK cannot grant or install an authorization; this interface is read-only.
 
 Fields of `info`:
@@ -480,7 +437,7 @@ UI structure:
     default**), no restart required
   - About: shows the program version injected at build time (`V0.0.0` when run from source)
 - Top connection bar: Host / Port / Protocol (MQTT·MQTTS) / Username / Password /
-  OpenAPI Key (optional) / Connect
+  OpenAPI Key (1.x only) / Connect
   - Default host is `192.168.55.1`
   - Username/Password are shown only when MQTTS is selected; enter the
     credentials provided by the vendor (hidden and cleared when switching back
@@ -529,14 +486,11 @@ python modeling.py --project demo --watch 5
 python heartbeat.py --seconds 15
 ```
 
-Common arguments: `--host/--port/--tls/--username/--password/--key/--timeout`. `--key` is
-optional: a device that holds an active OpenAPI authorization needs none. Any other device
-rejects requests without a valid key with `EC_ProtoError` (`openapi auth error`, or
-`openapi license exhausted` when the authorization is used up); for such a device add
-`--key <your OpenAPI Key>`.
-`modeling.py` waits until the device is really scanning before it starts counting `--watch`,
-and waits for standby after stopping, so a run takes a minute or more (71 s was measured with `--watch 10` on a Lixel L2Pro).
-See `python/example/usage/README.md` for the full list of scripts.
+Common arguments: `--host/--port/--tls/--username/--password/--key/--timeout`.
+
+New V2.x integrations do not pass `--key`; the option exists only to migrate an existing 1.x program. Contact XGRIDS to activate or renew a license in state `none` or `expired`; do not use a legacy key to bypass the license.
+
+`modeling.py` waits for the device to enter scanning, observes for `--watch`, then waits for standby after stopping. `--start-timeout` and `--stop-timeout` set the two wait limits. See `python/example/usage/README.md` for the full script list.
 
 > `lio_pcl.py` demonstrates point cloud decompression and requires
 > `pip install lz4 zstandard`; without them the script prints a hint and skips
@@ -580,21 +534,22 @@ Check the device host/port and whether the protocol matches (1883=MQTT,
 raises `TimeoutError` on timeout.
 
 **Q: No response / request timeout?**
-Confirm the request topic matches the message type and the device is in a state that
-can respond. Note that some requests are not answered while the device is in standby
-(for example `modeling_status` and `control_point`). A device that has no active OpenAPI
-authorization answers a missing or wrong `openapi_key` with `EC_ProtoError`, so that is not a
-timeout: `desc` = `openapi auth error` for a device on the earlier key-based scheme or one
-that is not authorized, and `desc` = `openapi license exhausted` when the recording minutes of
-its authorization are used up. See section 2.2. `openapi_license` is the exception: a device
-whose heartbeat `Features` has no `"openapi_license"` has no such topic, so a request to it times
-out (see 4.2). `request()` defaults to a
-10 s timeout, adjustable via `--timeout` or `request_timeout`.
+
+Check these cases:
+
+- Confirm that the request topic matches the message type and that the device is in a state that can respond. Some requests are not answered in standby, including `modeling_status` and `control_point`.
+- On a supported V2.x device, license state `none` returns `EC_ProtoError` (`openapi auth error`), while `expired` returns `EC_ProtoError` (`openapi license exhausted`). Neither is a timeout.
+- An existing 1.x program receives `openapi auth error` when it sends a wrong legacy key. See section 2.2.
+- `openapi_license` is the exception. Legacy firmware whose heartbeat has no `"openapi_license"` feature has no such topic, so the request times out; see 4.2.
+
+`request()` defaults to a 10-second timeout. Adjust it with `--timeout` or `request_timeout`.
 
 **Q: Protobuf version error?**
 Run `python python/src/generate_proto.py` to regenerate, keeping the gencode consistent
-with the runtime version; this project uses the pure-Python implementation by
-default to avoid C-extension incompatibilities.
+with the runtime version. This project uses the upb (C implementation) bundled with
+protobuf by default; if the upb extension is unusable, set
+`PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` before the program starts to fall back
+to the pure-Python implementation (see section 3.1).
 
 **Q: Point cloud decode fails?**
 Install the decompression deps `pip install lz4 zstandard`, and make sure the

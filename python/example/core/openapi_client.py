@@ -47,10 +47,9 @@ logger = logging.getLogger(__name__)
 class ClientOptions:
     """Connection parameters
 
-    Common model reference:
-    - K1 / L2PRO  : MQTT(1883), no account/password required
-    - Porcam      : MQTTS(8883), username=xgrids
-    - K2 / H1 / F1: MQTTS(8883), uses long account/password
+    Supported models since V2.0.0:
+    - Lixel L2Pro: MQTT(1883), no username/password
+    - Lixel L3 / Lixel K2: MQTTS(8883), credentials provided by XGRIDS
     """
 
     host: str = "192.168.55.1"
@@ -59,11 +58,11 @@ class ClientOptions:
     username: str = ""
     password: str = ""
     client_id: str = ""
-    # OpenAPI key (optional). Leave empty for a device that holds an active OpenAPI
-    # authorization (no key is needed). Set it for a device on the earlier key-based scheme,
-    # and for a device whose authorization is missing or used up (such a device answers
-    # EC_ProtoError to a request without a valid key); if set, request() fills it into
-    # header.openapi_key automatically.
+    # Legacy OpenAPI key for existing 1.x migrations. Leave empty for a V2.x
+    # authorization (no key is needed). Keep it only while migrating an existing 1.x
+    # program that already uses the legacy key scheme. New V2.x integrations leave it empty;
+    # a missing or exhausted license must be activated or renewed through XGRIDS. If set,
+    # request() fills it into header.openapi_key automatically.
     openapi_key: str = ""
     device_id: str = ""
     connect_timeout: float = 10.0

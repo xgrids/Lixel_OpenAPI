@@ -6,7 +6,7 @@ Example: set RTK advanced configuration (set_rtk_advance)
 - Response topic : lixel/application/response/set_rtk_advance (SetRtkAdvanceResponse)
 
 Sets the RTK type and satellite systems. rtk_register_code / rtk_control_mode
-apply to L2PS1 only.
+are legacy L2PS1 fields and are unsupported by the V2.x supported models.
 """
 from _common import build_arg_parser, run_request
 

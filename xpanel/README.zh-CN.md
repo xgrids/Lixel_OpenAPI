@@ -14,7 +14,7 @@ OpenAPI-XPanel 是 Lixel OpenAPI 的图形化控制面板：交互式地向设�
 - 订阅面板：主题与通配符订阅、已收消息列表及详情查看
 - 3D 视图（第二个标签页）：实时 LIO 点云、按体素去重的累积地图、轨迹和设备位姿坐标轴，带「清空地图」按钮。
   它只订阅，不发布任何请求
-- 连接栏里有可选的 OpenAPI Key 输入框
+- 连接栏保留旧版 OpenAPI Key 输入框，仅用于已有 1.x 程序迁移
 - 支持 MQTT / MQTTS (TLS) 连接设备
 - 中英文界面，运行时可通过 **设置 → 语言** 切换
 - 通过 Nuitka 打包为单文件可执行程序
@@ -120,9 +120,12 @@ PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python python xpanel/main.py
 
 ## 连接设备
 
-连接栏预填了设备默认地址 `192.168.55.1` 和端口 1883（MQTT）。设备支持哪种协议（1883 端口的 MQTT，或 8883 端口的
-MQTTS，后者的用户名和密码由厂商提供）取决于产品型号：见[开发者指南](../docs/lixel_openapi_developer_guide_zh.md#21-连接参数)的
-2.1 节“连接参数”，以及第 6 节“GUI 控制面板”里对连接栏的说明。
+连接栏预填设备地址 `192.168.55.1` 和 MQTT 端口。V2.x 仅支持三款机型：
+
+- **Lixel L2Pro：** 使用 MQTT。
+- **Lixel L3、Lixel K2：** 使用 MQTTS，并填写 XGRIDS 提供的用户名和密码。
+
+当前文档只说明有线连接，完整参数见[开发者指南](../docs/lixel_openapi_developer_guide_zh.md#21-连接参数)。OpenAPI Key 输入框仅供已有 1.x 程序迁移，V2.x 新项目留空。
 
 ## 3D 视图
 
@@ -168,8 +171,9 @@ XPANEL_LIO_REPLAY=<路径>/pcl_raw.bin xpanel/venv/bin/python -m unittest discov
 # 产出：xpanel/dist/OpenAPI-XPanel，同目录还有 LICENSE.txt 和 THIRD-PARTY-NOTICES.txt
 ```
 
-`build.sh` 会把 [requirements-build.txt](requirements-build.txt) 里的精确版本装进构建容器，所以新镜像和旧镜像打出的
-可执行程序一致；这些版本与 [Dockerfile](Dockerfile) 以及 `THIRD-PARTY-NOTICES.txt` 里写的版本相同。
+`build.sh` 会把 [requirements-build.txt](requirements-build.txt) 中列出的 Python 依赖固定到精确版本；numpy、pyqtgraph、PyOpenGL、lz4 的版本还与 `THIRD-PARTY-NOTICES.txt` 对齐。
+
+构建产物包含当前构建时间，而且基础镜像与 APT 软件包没有固定到内容摘要，因此不同时间构建的可执行程序不保证逐字节一致。发布构建应使用按当前 Dockerfile 重建的干净镜像。
 
 `build.sh` 需要 Docker 和网络（如果你的网络访问不到 `archive.ubuntu.com`，设置 `XPANEL_APT_MIRROR`，
 例如 `XPANEL_APT_MIRROR=<你的 apt 镜像地址>/ubuntu ./xpanel/build.sh V2.1.0`；该变量只在构建镜像时使用）。它在镜像 `xpanel-build-focal:latest`（Ubuntu 20.04、系统自带

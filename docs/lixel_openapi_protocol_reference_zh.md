@@ -4,171 +4,44 @@
 
 **Lixel 系列**是一系列创新型手持三维扫描设备。**Lixel OpenAPI** 是 Lixel 设备软件提供的一组通信协议接口。通过该通信接口，用户可以方便地控制 Lixel 设备并实时获取设备数据。基于该接口，用户可以开发与 Lixel 设备集成的应用程序。本文档详细描述了 Lixel OpenAPI 的通信方式与协议。
 
+从 2.0.0 起，本文档只适用于 Lixel L3、Lixel K2 和 Lixel L2Pro，并只说明 V2.x 支持的有线连接。其他机型及 Wi-Fi、蓝牙配网属于旧版范围，请查阅对应的 1.x 文档。
+
 ## 2. 通信方式
 
-### 2.1 本地通信
+### 2.1 有线本地通信
 
-Lixel 设备内置 MQTT broker 与 RTSP 服务。实时控制与实时点云数据通过 MQTT 传输，实时视频通过 RTSP 传输。Lixel 设备支持与其他设备的有线与无线组网：有线方式使用 USB 线缆连接，无线方式使用 Wi-Fi 组网。
+Lixel 设备内置 MQTT Broker 与 RTSP 服务。实时控制与实时点云通过 MQTT 或 MQTTS 传输，实时视频通过 RTSP 传输。V2.x 支持两种有线组网方式：
 
-> 💡 **MQTT 连接参数**
-> - MQTT 版本：V3.1.1
-> - MQTT 地址：`mqtt://192.168.55.1`（有线组网使用固定 IP；无线组网时通过蓝牙 GATT 服务获取 IP）
-> - MQTT 端口：1883
+- **USB 线直连**：设备地址固定为 `192.168.55.1`，电脑通过 DHCP 获得地址。
+- **USB-C 转 RJ45 网口**：先为设备的 `eth1` 设置静态 IP，再用该 IP 连接。Lixel L3 在设备屏幕设置；Lixel K2 和 Lixel L2Pro 在 Lixel Go App 设置。
+
+MQTT/MQTTS 的端口、账号和适用机型见开发者指南 2.1 节。无论使用哪种有线方式，OpenAPI Topic 和 Protobuf 负载都不变。
 
 ```text
-        Lixel device                              App
+        Lixel device                              Client
   +--------------------+                  +--------------------+
-  |    MQTT Broker     | ---- MQTT -----> |  command / data    |
-  |    RTSP-server     | ---- RTSP -----> |  real time video   |
+  |    MQTT Broker     | ---- MQTT(S) --->|  command / data    |
+  |    RTSP server     | ---- RTSP ------>|  real-time video   |
   +--------------------+                  +--------------------+
 ```
 
-#### 2.1.1 USB 连接
+#### 2.1.1 USB 线直连
 
-> 💡 运行 Linux、Windows 或 Android 的设备使用 RNDIS 与 Lixel 设备进行网络共享。
-> iOS 设备使用 USB Tethering（USB 网络共享）与 Lixel 设备进行网络共享。
+用 USB 线把设备直接接到电脑。设备地址固定为 `192.168.55.1`；电脑通过 DHCP 获得地址。无需在设备或 App 中配置网络。
 
-```text
-  Lixel device (192.168.55.1)                     other device
-      +---------+                                    +---------+
-      |   USB   | <----- RNDIS / USB Tethering ----> |   USB   |
-      +---------+                                    +---------+
-```
+#### 2.1.2 USB-C 转 RJ45 网口
 
-#### 2.1.2 Wi-Fi 连接
+用 USB-C 转 RJ45 转接头接入网线，并为 `eth1` 设置静态 IP。之后用该 IP 作为 MQTT/MQTTS、RTSP 和工程文件访问地址。
 
-> 💡 Lixel 设备支持三种无线连接模式：**普通模式**（其他设备作为热点）、**快连模式**（Lixel 设备作为热点）以及**桥接模式**（使用路由器）。所有模式均需通过蓝牙进行网络配置。Lixel 设备接受蓝牙连接以配置 Wi-Fi，使设备能够连接到指定的网络。
->
-> Lixel 设备的蓝牙命名规则由 10 个字符组成：以固定前缀 **"XGR-"** 开头，后接 SN 码的后 6 位。例如：**"XGR-A12345"**。
+电脑必须与设备处于同一子网，或能通过路由器访问设备；跨子网时需要配置网关。具体操作见网站文档“有线网口连接（USB-C 转 RJ45）”。
 
-```text
-      Lixel device                                 other device
-      +---------+                                      +---------+
-      |   BT    | <----- Bluetooth (network config) -> |   BT    |
-      |  WiFi   | <----- WiFi (data) ----------------> |  WiFi   |
-      +---------+                                      +---------+
-```
+### 2.2 OpenAPI 许可与旧版 Key
 
-蓝牙服务定义：
+V2.x 新项目为设备开通 OpenAPI 许可后，请求不带 Key。许可状态为 `active` 时正常执行；`none` 返回 `openapi auth error`；`expired` 返回 `openapi license exhausted`。
 
-```cpp
-/* Android GATT Characteristic Types */
-#define UUID_GATT 0x1801
-#define GATT_CHARAC_WIFI_INFO_SET 0x2AB0
-#define GATT_CHARAC_WIFI_STATUS_GET 0x2AB1
+`Header.openapi_key` 字段仅为已有 1.x 程序迁移保留。新项目不要申请或使用 Key，也不要在许可缺失或用完时用旧 Key 绕过许可。
 
-/* iOS GATT Characteristic Types */
-#define IOS_UUID_GATT 0x7F00
-#define IOS_GATT_CHARAC_WIFI_INFO_SET 0x7F01
-#define IOS_GATT_CHARAC_WIFI_STATUS_GET 0x7F02
-
-#pragma pack(1)
-/***********************************************************
- * WiFi status information (device -> Android)
- * ssid_len : 0 means WiFi is disconnected
- * ssid     : WiFi access point name
- * ip_len   : 0 means WiFi has no assigned IP
- * ip       : WiFi IP address
- * auth_mode: Not used yet
- * wifi_mode: 0 - STA mode  1 - AP mode (Quick Connect mode) 255 - ignore WiFi mode
- **********************************************************/
-typedef struct wifi_info_s {
-    uint8 ssid_len;
-    uint8 ssid[32];
-    uint8 passwd_len;
-    uint8 passwd[64];
-    uint8 auth_mode;
-    uint8 wifi_mode;        // 0: Normal mode 1: Quick Connect mode 255: Only configure country code
-    uint8 country_code[2];  // Country code (ISO2)
-} wifi_info_t;
-
-typedef struct wifi_status_s {
-    uint8 ssid_len;
-    uint8 ssid[32];
-    uint8 ip_len;
-    uint8 ip[16];
-    uint8 connect_state;    // 0 - Not connected 1 - Connected successfully 2 - Connecting 3 - Device scanning
-    uint8 wifi_mode;        // 0: Normal mode 1: Quick Connect mode
-    uint8 country_code[2];  // Country code (ISO2)
-} wifi_status_t;
-#pragma pack()
-```
-
-Lixel 设备与 APP 之间的 BLE 网络配置流程如下：
-
-```text
-        Lixel device                                    APP
-  +----------------------+                     +----------------------+
-  | BLE set to slave mode|                     | BLE set to master mode|
-  +----------+-----------+                     +----------+-----------+
-             |                                            |
-             v                                            v
-  +----------------------+                     +----------------------+
-  | start broadcast BLE  |                     |      search BLE      |
-  +----------+-----------+                     +----------+-----------+
-             |                                            |
-             v            <---- connecting... ---->       v
-  +----------------------+                     +----------------------+
-  |     wait connect     |                     |     BLE connect      |
-  +----------+-----------+                     +----------+-----------+
-             |                                            |
-             |  <-------- BLE connect success --------    |
-             v                                            v
-  +----------------------+   BLE connect success  +----------------------+
-  |   send wifi status   | ---------------------> |   get wifi status    |
-  +----------+-----------+                     +----+------------+------+
-             |                                      |            |
-             |                        wifi connect  |            | wifi
-             |                              failed   v           | connected
-             |                     +----------------------+      |
-             |   <---- wifi info --|    send wifi info     |     |
-             v                     +----------+-----------+      |
-  +----------------------+                     |                 |
-  |    get wifi info     |                     v                 v
-  +----------+-----------+                +----------------------+
-             |                            |         end          |
-             v                            +----------------------+
-  +----------------------+
-  |     connect wifi     |
-  +----------+-----------+
-             |
-             v
-  +----------------------+
-  |         end          |
-  +----------------------+
-```
-
-### 2.2 通信认证（Key 可选）
-
-`openapi_key` 是可选字段。设备对每个请求按以下顺序判定：
-
-1. 消息头带有有效的 `openapi_key`，并且在校验 `device_id` 的设备上 `device_id` 匹配：按 2.0.0 之前的方式执行请求。不计量，也不受第 3 步授权状态的影响。
-2. 消息头带有有效的 `openapi_key`，但 `device_id` 不匹配：设备返回响应，`error.code` 为 `EC_ProtoError`，`error.desc` 为 `device auth error`。
-3. 消息头没有 `openapi_key`，或 Key 不正确（错误的 Key 与不带 Key 等同）：由设备的授权状态决定。
-
-| 设备的授权状态 | 对没有有效 Key 的请求的回应 |
-|----------------|------------------------------|
-| `active`（已授权） | 执行请求。 |
-| `expired`（授权的录制分钟已用完） | `error.code` 为 `EC_ProtoError`（0x32040001），`error.desc` 为 `openapi license exhausted`。 |
-| `none`（固件支持授权，设备没有授权） | `error.code` 为 `EC_ProtoError`，`error.desc` 为 `openapi auth error`。 |
-| 早期 Key 方案（固件不支持授权） | `error.code` 为 `EC_ProtoError`，`error.desc` 为 `openapi auth error`，响应中不含业务数据。Key 由 XGRIDS 提供。 |
-
-开发指南第 4 节列出的 12 个请求/响应接口（不含 `openapi_license`，它不检查 Key，见 3.8 节）都按此处理，`device_info` 也不例外。
-
-如何判断设备属于哪一行：见 3.1 节心跳里的 `Features` 与 `OpenapiLicenseState` 字段。客户端有有效 Key 时可以一直发送，因为每一类设备都接受它；没有 Key 时就不发送。
-
-授权由 XGRIDS 授予，本 SDK 不能授予或安装授权。授权状态从心跳读取（3.1 节），授权码和剩余分钟用 `openapi_license` 查询（3.8 节）。只有不带 Key 的 `modeling` 请求（`AC_START`）开始的录制才会计量，规则见开发指南 2.2 节。
-
-```protobuf
-message Header {
-    uint32 seq = 1;   // Frame sequence number
-    sint64 stamp = 2; // Frame timestamp
-    sint64 scaler = 3; // Scaling factor (positive: magnification, negative: reduction, 0: disable scaling)
-    string device_id = 4;            // Device ID (generated by the device)
-    string session_id = 5;           // Session ID (generated by the requester/reporter)
-    optional string openapi_key = 6; // API key, optional (not needed by a device with an active OpenAPI authorization; see docs)
-}
-```
+`openapi_license` 查询不检查 Key；旧固件没有该主题时，请求会超时。
 
 ## 3. 实时控制协议（MQTT）
 
@@ -204,7 +77,7 @@ Payload（JSON）：
 
 | 字段 | 类型 | 取值 | 说明 |
 |------|------|------|------|
-| `Features` | 字符串数组 | 含 `"openapi_license"` | 固件支持 OpenAPI 授权。心跳没有这个字段，或数组里没有该值，就是早期 Key 方案的设备。 |
+| `Features` | 字符串数组 | 含 `"openapi_license"` | 固件支持 OpenAPI 授权。心跳没有这个字段，或数组里没有该值，表示设备使用 1.x 旧版 Key 方案，不属于 V2.x 支持范围。 |
 | `OpenapiLicenseState` | string | `none`、`active`、`expired` | 授权状态。设备暂时读不到自己的授权状态时省略这个字段。 |
 | `OpenapiLicenseText` | string | `Not authorized`、`Authorized`、`Expired` | 英文状态文字，可原样显示。与 `OpenapiLicenseState` 同时省略。 |
 
@@ -414,7 +287,7 @@ message SystemErrorReport {
 
 ### 3.8 授权查询
 
-> ⚠️ **注意：** 只有心跳 `Features` 含 `"openapi_license"` 的设备有这个主题（见 3.1 节）。早期 Key 方案的设备不会响应，请求会超时，不是错误响应。
+> ⚠️ **注意：** 只有心跳 `Features` 含 `"openapi_license"` 的设备有这个主题（见 3.1 节）。使用 1.x 旧版 Key 方案的设备没有这个主题，请求会超时，不是错误响应。
 
 本 SDK 只使用 `AC_GET_CONFIG`。这个主题不检查 `openapi_key`，不受 2.2 节的授权状态判定约束：`none`、`active`、`expired` 三种状态下都能查询，设备未激活时也能查询，带不带 Key、Key 对不对都一样。查询不计量。本 SDK 不能授予或安装授权。
 
@@ -590,7 +463,7 @@ Lixel 设备内置 RTSP 服务器。当设备成功开始扫描后，会实时�
 
 | 参数 | 说明 |
 |-----------|-------------|
-| `lixel_device_ipaddr` | Lixel 设备的 IP 地址：有线连接固定为 `192.168.55.1`；无线连接需通过蓝牙获取 Wi-Fi 地址；快连（闪连）模式下固定为 `192.168.56.1` |
+| `lixel_device_ipaddr` | Lixel 设备的 IP 地址：USB 线直连时固定为 `192.168.55.1`；USB-C 转 RJ45 网口连接时，使用为设备 `eth1` 设置的静态 IP |
 | `camera_name` | 相机名称。须通过 MQTT 发送设备信息请求（`DeviceInfoRequest`）获取：`DeviceInfoResponse.device_info.camera_info.camera_list`。Lixel K2 和 Lixel L2Pro 的列表固定按左、中、右三个位置排列，某个位置的相机不存在或没有启用预览时是空字符串（例如 `["left", "", "right"]`），拼接地址时须跳过空字符串；Lixel L3 的列表只含该机型的相机名，不含空字符串 |
 
 同时能拉几路因机型而异：
@@ -619,7 +492,9 @@ Lixel 设备内置 RTSP 服务器。当设备成功开始扫描后，会实时�
 
 ### HTTP 访问
 
-除 Samba 外，`ProjectListResponse` 的 `ProjectInfo.*_url` 与 `ModelingStatusResponse.*_url` 返回的是 HTTP 地址，形如 `http://<host>/static/<工程目录>/…`。`ProjectInfo.*_url` 里，工程在外置 U 盘时路径中的 `/static/` 换成 `/udisk/`，Lixel L3 的工程在 TF 卡上时换成 `/sdcard/`；`ModelingStatusResponse.*_url` 一律是 `/static/`。`<host>` 由设备自己填写：取设备无线网卡（`wlan0`）的 IPv4 地址，该网卡没有地址时用 `192.168.55.1`。客户端不一定能访问到这个地址：在 Lixel L2Pro 上实测，有线连接时返回 `192.168.56.1`，该地址不可达；`192.168.55.1` 是 USB 有线连接的地址（见第 5 节 `lixel_device_ipaddr`），经别的途径连接设备（例如走网口）或拔掉 USB 线后都不能用。客户端应使用与 MQTT 连接相同的地址替换 URL 中的主机部分，URL 的其余部分保持不变。
+除 Samba 外，`ProjectListResponse` 的 `ProjectInfo.*_url` 与 `ModelingStatusResponse.*_url` 返回 HTTP 地址。设备填写的主机地址不一定能从当前有线链路访问。
+
+访问前应把 URL 的主机部分替换为 MQTT/MQTTS 连接使用的设备地址，路径和查询部分保持不变。USB 线直连使用 `192.168.55.1`；USB-C 转 RJ45 网口连接使用为 `eth1` 设置的静态 IP。
 
 ## 8. 错误码定义
 
@@ -750,7 +625,7 @@ message Header {
     sint64 scaler = 3; // scale factor (positive: magnify, negative: shrink, 0: disable scaling)
     string device_id = 4;            // device ID (generated by the device)
     string session_id = 5;           // session ID (generated by the request/report side)
-    optional string openapi_key = 6; // API key, optional (not needed by a device with an active OpenAPI authorization; see docs)
+    optional string openapi_key = 6; // legacy 1.x migration only; leave empty for V2.x (see docs)
 }
 
 message Error {
@@ -915,7 +790,7 @@ message RtkStatus {
     RtkAttr.State state = 2;
     NavSatState navsat_state = 3; // satellite state
     sint32 navsat_nums = 4;       // number of satellites
-    bool auth_expired = 5;        // RTK authorization expired (scanning forbidden after expiry, L2PS1 only)
+    bool auth_expired = 5;        // 历史 L2PS1 字段；V2.x 当前支持机型不使用
     string register_status = 7;   // "YES": permanent auth, "NO": unregistered, "2025-01-01": expiry date
 }
 
@@ -1461,8 +1336,8 @@ message SetRtkAdvanceRequest {
     Header header = 1;
     optional RtkAttr.Type rtk_type = 2;     // RTK type
     repeated string satellite_system = 3;   // satellite systems
-    optional string rtk_register_code = 7;  // register code (L2PS1 model only)
-    optional sint32 rtk_control_mode = 8;   // control mode (0: default, 1: passthrough, L2PS1 model only)
+    optional string rtk_register_code = 7;  // 历史 L2PS1 字段；V2.x 当前支持机型不使用
+    optional sint32 rtk_control_mode = 8;   // 历史 L2PS1 字段；V2.x 当前支持机型不使用
 }
 
 message SetRtkAdvanceResponse {

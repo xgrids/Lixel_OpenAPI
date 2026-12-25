@@ -40,16 +40,48 @@ The system libraries it needs (`libxcb-cursor0` and other Qt runtime libraries) 
 - [`docs/lixel_openapi_protocol_reference_en.md`](docs/lixel_openapi_protocol_reference_en.md) — protocol reference (English)
 - [`docs/lixel_openapi_protocol_reference_zh.md`](docs/lixel_openapi_protocol_reference_zh.md) — protocol reference (Chinese)
 
+## Supported devices and connection scope
+
+From 2.0.0 onward, this SDK supports only **Lixel L3, Lixel K2 and Lixel L2Pro**. V2.x documentation covers wired connections only. Other models and Wi-Fi/Bluetooth provisioning are outside the V2.x support scope; refer to the matching 1.x documentation for legacy integrations.
+
 ## What changes in 2.1.0
-**OpenAPI-XPanel has a 3D view.** The new "3D View" tab shows the live point cloud (`lixel/application/report/lio_pcl`), an accumulated map, the trajectory and the device pose (`lixel/application/report/lio_pose`). It only subscribes; start and stop scanning in the "Publish" panel on the "Control" tab. The scene needs OpenGL 2.0 or newer. Where that is not available the tab shows the reason, and the rest of XPanel keeps working. Details: [xpanel/README.md](xpanel/README.md).
+**OpenAPI-XPanel has a 3D view.** The new "3D View" tab shows the live point cloud (`lixel/application/report/lio_pcl`), an accumulated map, the trajectory and the device pose (`lixel/application/report/lio_pose`).
 
-**protobuf: upb by default.** The Python client library no longer forces the pure Python implementation of protobuf; the bundled upb (C implementation) is used, which decodes faster. If the upb extension is unusable in some environment, set `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` before the program starts (protobuf reads it when it is first imported); this also works for the packaged `OpenAPI-XPanel` executable. `OpenAPI-XPanel --self-test` prints the implementation in use as `protobuf=upb` or `protobuf=python`. See section 3.1 of the developer guide ([English](docs/lixel_openapi_developer_guide_en.md), [中文](docs/lixel_openapi_developer_guide_zh.md)).
+The tab only subscribes. Start and stop scanning in the "Publish" panel on the "Control" tab. It requires desktop OpenGL 2.0 or newer; when that is unavailable, the tab displays the reason and the rest of XPanel remains usable. See [xpanel/README.md](xpanel/README.md).
 
-**The Python examples end with the same exit status as the C++ examples.** `0` success; `1` could not connect, no response, or the connection was lost; `2` a bad option or value; `3` the device answered with an error code (the response is printed anyway); `130` interrupted with Ctrl-C. `modeling.py` has more codes, listed in its file header and in [python/example/usage/README.md](python/example/usage/README.md). Compared with 2.0.x: an answer with an error code used to end with `0` and now ends with `3`; a failed connection used to end with a Python traceback and now prints one line and ends with `1`; a request whose action or enum name does not exist used to be sent with the default value and is now refused with `2` before anything is sent; `--timeout` also limits the time to connect. A script that calls the examples and only tests for `0` as success needs no change, unless it relied on `0` for an error answer.
+**protobuf: upb by default.** The Python client no longer forces protobuf's pure-Python implementation. It uses the bundled upb implementation by default.
 
-**The statements about RTSP and HTTP access in the protocol reference are corrected** ([English](docs/lixel_openapi_protocol_reference_en.md), [中文](docs/lixel_openapi_protocol_reference_zh.md)). Section 5 said that a device pushes at most one camera stream at a time; how many streams can be pulled at the same time depends on the model (Lixel L2Pro 1, Lixel K2 up to 3 with one client per camera, Lixel L3 up to 3 connections in total), and a client is registered when it sends `DESCRIBE`. The HTTP access part of section 7 now says that the project URLs use `/udisk/` for a project on a USB drive and `/sdcard/` for an L3 project on the TF card, and where `<host>` comes from.
+To fall back, set `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` before the process starts. Protobuf reads the variable on first import, and the packaged XPanel executable uses the same setting.
 
-**Programs written for 2.0.x need no change.** The Python client library (`example.core`) keeps its interface, and the C++ headers, sources, examples and tests are the same as in 2.0.1; only the version number differs. To check this, the 18 example scripts of 2.0.1 were run unchanged against the 2.1.0 library and a fake device: all 18 printed their responses and ended with status `0`. The only difference a program can see is the protobuf implementation above; a program that needs the pure Python implementation sets the environment variable itself.
+`OpenAPI-XPanel --self-test` reports `protobuf=upb` or `protobuf=python`. See section 3.1 of the developer guide ([English](docs/lixel_openapi_developer_guide_en.md), [中文](docs/lixel_openapi_developer_guide_zh.md)).
+
+**The Python examples use the same exit-status convention as the C++ examples.**
+
+| Exit status | Meaning |
+|-------------|---------|
+| `0` | Success |
+| `1` | Connection failed, no response, or connection lost |
+| `2` | Invalid option or value; nothing is sent |
+| `3` | The device returned an error code; the response is still printed |
+| `130` | Interrupted with Ctrl-C |
+
+`modeling.py` has additional codes documented in its file header and [python/example/usage/README.md](python/example/usage/README.md).
+
+Compared with 2.0.x:
+
+- A device error now exits with `3` instead of `0`.
+- A connection failure prints one concise line and exits with `1` instead of ending with a traceback.
+- Unknown action or enum names are rejected with `2` before transmission.
+- `--timeout` limits both connection and request waits.
+
+**The statements about RTSP and HTTP access in the protocol reference are corrected** ([English](docs/lixel_openapi_protocol_reference_en.md), [中文](docs/lixel_openapi_protocol_reference_zh.md)):
+
+- **RTSP:** simultaneous streams depend on the model. Lixel L2Pro allows one; Lixel K2 allows up to three with one client per camera; Lixel L3 allows up to three connections in total. A client is registered when it sends `DESCRIBE`.
+- **HTTP:** project URLs use `/udisk/` for a USB-drive project and `/sdcard/` for an L3 TF-card project. The reference also explains which host address the client should use.
+
+**The public client-library APIs remain source-compatible with 2.0.x.** The Python `example.core` interface is unchanged. C++ headers, sources, examples and tests are unchanged from 2.0.1 apart from the version number.
+
+Runtime behavior is not identical: protobuf uses upb by default, and the Python example scripts use the exit statuses above. Client-library callers need no source change unless they explicitly require pure-Python protobuf. Automation that invokes example scripts must review the exit-status migration notes.
 
 ## What changes in 2.0.1
 
@@ -63,13 +95,9 @@ device wire bytes and the end-to-end tests against a fake device (see [cpp/READM
 
 ## What changes in 2.0.0
 
-A device that has been given an OpenAPI authorization accepts requests with no OpenAPI Key; leave
-`openapi_key` empty (the default) and the clients send none. A device that is not authorized, or
-whose authorization is used up, rejects a request without a valid key with `EC_ProtoError`. A
-device that is still on the earlier key-based scheme works as in 1.x. A valid key works on every
-kind of device, so the same program can talk to all of them: set the key only for a device that
-needs it. Programs written for 1.x need no change. The wire format is unchanged
-(`Header.openapi_key` keeps field number 6).
+A supported device with an active OpenAPI authorization accepts requests without an OpenAPI Key. New 2.x integrations leave `openapi_key` empty.
+
+The field remains only for existing 1.x migrations. Do not use a legacy key as a fallback for a missing or exhausted authorization; contact XGRIDS to activate or renew it. The wire format is unchanged (`Header.openapi_key` keeps field number 6).
 
 A device that supports it can be asked for its authorization state and its remaining recording minutes
 with `openapi_license` (section 4.2 of the developer guide).
@@ -87,11 +115,7 @@ present a certificate that names no IP address; connect to them with
 [TLS certificate checks](cpp/README.md#tls-certificate-checks)). The C++ examples refuse TLS
 options that would be ignored, for example `--ca-file` without `--tls`, and exit with status 2.
 
-On a real device, version 2.0.0 of the C++ client has been verified against one L3 without an
-OpenAPI authorization: the TLS handshake, the read-only request examples with and without an
-OpenAPI Key, and the `heartbeat`, `device_status`, `system_error` and `lio_pose` subscriptions (see
-[cpp/README.md](cpp/README.md)). A device with an active authorization and the examples
-that change the device have not been tested yet.
+Version 2.0.0 of the C++ client was tested on one L3 without an OpenAPI license for TLS and read-only requests, including legacy-key compatibility for migrating a 1.x program. That key-based path is not the recommended flow for a new V2.x integration. See [cpp/README.md](cpp/README.md) for the `heartbeat`, `device_status`, `system_error` and `lio_pose` subscription results. A licensed device and examples that change device state were not tested in that run.
 
 ## Upgrading from 1.0.x
 

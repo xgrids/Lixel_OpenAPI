@@ -64,80 +64,53 @@ lixel/<domain>/<type>/<name>
 
 ### 2.1 连接参数
 
-不同产品型号仅支持其中一种连接方式（非同时支持两种）：
+从 2.0.0 起，本 SDK 仅支持 Lixel L3、Lixel K2 和 Lixel L2Pro。V2.x 文档只说明有线连接；每款产品只支持表中的一种 MQTT 连接方式：
 
 | 协议 | 端口 | 用户名 | 密码 | 产品型号 |
 |------|------|--------|------|----------|
-| MQTT | 1883 | - | - | K1/L2PRO |
-| MQTTS | 8883 | *（由厂商提供）* | *（由厂商提供）* | 除 K1/L2PRO 外的其他产品 |
+| MQTT | 1883 | 不需要 | 不需要 | Lixel L2Pro |
+| MQTTS | 8883 | 购买 OpenAPI 后由 XGRIDS 提供 | 购买 OpenAPI 后由 XGRIDS 提供 | Lixel L3、Lixel K2 |
 
-> K1/L2PRO 仅支持 MQTT，其他产品仅支持 MQTTS；每个产品只支持一种协议。
+> MQTTS 使用 TLS。Python 客户端和 OpenAPI-XPanel 当前不校验设备证书（`CERT_NONE` + `tls_insecure`），不要在不可信网络中使用。C++ 客户端默认校验，选项和 K2、L3 的 CA 证书（[`certs/lixel_mqtts_ca.crt`](../certs/lixel_mqtts_ca.crt)）见 [TLS 证书校验](../cpp/README.zh-CN.md#tls-证书校验)。
 
-> MQTTS 使用 TLS。Python 客户端和 OpenAPI-XPanel 不校验设备证书（`CERT_NONE` + `tls_insecure`）。
-> C++ 客户端默认校验，选项和 K2、L3 的 CA 证书（[`certs/lixel_mqtts_ca.crt`](../certs/lixel_mqtts_ca.crt)）见
-> [TLS 证书校验](../cpp/README.zh-CN.md#tls-证书校验)。GUI 选择 MQTTS 时需要手动填写厂商提供的用户名和密码。
+### 2.2 OpenAPI 许可与旧版 Key
 
-### 2.2 OpenAPI Key（可选）
+新的 2.x 集成只使用设备 OpenAPI 许可：为设备开通许可后，保持 `openapi_key` 为空，客户端不会发送 Key。授权由 XGRIDS 授予，本 SDK 不能授予授权。
 
-**自 2.0.0 起，已获得 OpenAPI 授权（`active`，已授权）的设备不需要 OpenAPI Key。** 保持
-`openapi_key` 为空（默认值）即可，客户端不会发送 Key。授权由 XGRIDS 授予，本 SDK 不能授予授权。
+| 许可状态 | 不带 Key 的请求 |
+|----------|-----------------|
+| `active` | 正常执行 |
+| `none` | `EC_ProtoError`，`desc` 为 `openapi auth error` |
+| `expired` | `EC_ProtoError`，`desc` 为 `openapi license exhausted` |
 
-仍使用早期 Key 方案的设备（1.x 版本所用的方案）行为不变：每个请求的 `Header` 里必须带有效的
-`openapi_key`，该 Key 由 XGRIDS 提供。有效 Key 在其他各类设备上同样可用，所以同一个程序可以同时面对
-这几类设备，只需对需要 Key 的设备设置 Key。
+以上错误都会立即返回响应，不是请求超时。`openapi_license`（4.2 节）例外：它不检查 Key；不支持 OpenAPI 许可的旧固件没有这个主题，请求会超时。
 
-| 设备 | 不带 Key（或 Key 错误） | 带有效 Key |
-|------|--------------------------|------------|
-| 已授权（`active`） | 正常 | 正常（不计量） |
-| 授权已用完（`expired`） | `EC_ProtoError`，`desc` 为 `openapi license exhausted` | 正常 |
-| 支持授权但未授权（`none`） | `EC_ProtoError`，`desc` 为 `openapi auth error` | 正常 |
-| 早期 Key 方案（心跳里没有 `Features`） | `EC_ProtoError`，`desc` 为 `openapi auth error` | 正常 |
+**OpenAPI Key 只用于已有 1.x 程序迁移。** `Header.openapi_key` 字段为了线格式兼容继续保留。已有 1.x 程序可以保持原行为，也可以在设备开通 OpenAPI 许可后去掉 `openapi_key=` 或 `--key`。
 
-Key 错误与不带 Key 等同。对受 Key 检查的 12 个请求/响应接口，以上每种 `EC_ProtoError` 情况下，设备
-都会返回该错误，而不是保持沉默，所以这不是超时。`openapi_license`（4.2 节）不在其内：它不检查 Key；
-心跳 `Features` 里没有 `"openapi_license"` 的设备没有这个主题，不会响应，请求会超时。
-
-**怎么判断设备属于哪一种？** 看心跳（`lixel/application/report/heartbeat`）。`Features` 里含
-`"openapi_license"`，表示固件支持 OpenAPI 授权，此时 `OpenapiLicenseState` 为 `none`、`active` 或
-`expired`（设备暂时读不到自己的授权状态时，这个字段会被省略）。心跳没有 `Features`，或者 `Features`
-数组里没有 `"openapi_license"`，就是早期 Key 方案的设备。`ProtocolVersion` 仍为 `"3.0.0"`，不能用来
-区分。详见协议参考 3.1 节。
-
-- GUI：顶部连接栏的"OpenAPI Key（可选）"输入框。已获得 OpenAPI 授权的设备留空即可。发布时"加载模板"
-  会把已填写的 Key 写入 `header.openapi_key`；没有填写时不写入任何内容。
-- 代码：仅在需要 Key 时才为 `ClientOptions.openapi_key` 赋值，`request()` / `publish()` 会自动
-  把它填入 `header.openapi_key`。
+新的 2.x 项目不要申请或使用 Key。许可缺失或用完时，请联系 XGRIDS 开通或续期。
 
 ```python
 from example.core import ClientOptions, OpenApiClient
 
-# 已获得 OpenAPI 授权的设备：不需要 Key
+# 2.x 新项目：设备已开通 OpenAPI 许可，请求不带 Key。
 with OpenApiClient(ClientOptions(host="192.168.55.1")) as client:
     ...
 
-# 早期 Key 方案的设备，或授权缺失、已用完的设备：设置 Key
-opts = ClientOptions(host="192.168.55.1", openapi_key="<由 XGRIDS 提供>")
-with OpenApiClient(opts) as client:
-    ...  # header.openapi_key 会被自动填充
+# 仅迁移已有 1.x 程序时保留旧 Key。
+legacy = ClientOptions(host="192.168.55.1", openapi_key="<由 XGRIDS 提供的旧版 Key>")
 ```
 
-**免 Key 的接口。** 在授权状态为 `active` 的设备上，第 4 节中除 `openapi_license` 之外的 12 个
-请求/响应接口都不需要 Key。`openapi_license`（4.2 节）在任何授权状态下都不需要 Key，
-也不计量。
+**怎么确认许可状态？** 订阅 `lixel/application/report/heartbeat`。`Features` 含 `"openapi_license"` 时，`OpenapiLicenseState` 为 `none`、`active` 或 `expired`；状态暂时不可读时该字段会省略。`ProtocolVersion` 仍为 `"3.0.0"`，不能用来判断是否支持许可。
 
-**计量。** 只有不带 Key 发起的录制才会计量：不带 Key 的 `modeling` 请求（`AC_START`）开始的录制，
-会消耗授权的录制分钟；带有效 Key 开始的录制不消耗。每满 60 秒消耗 1 分钟，录制结束时不足 60 秒的
-部分再消耗 1 分钟（150 秒的录制消耗 3 分钟）。分钟用完时，设备按正常停止流程停止这次录制，已录制的
-数据照常保存，授权状态随即变为 `expired`。此后不带 Key 的请求会返回 `openapi license exhausted`，带有效
-Key 的请求仍然可用。本 SDK 不能授予或安装授权；授权状态可从心跳读取，授权码和剩余分钟用
-`openapi_license` 查询（4.2 节）。
+**计量：**
 
-**从 1.x 升级。** 为 1.x 编写的程序无需修改：带有效 Key 的请求与 1.x 的处理完全相同，也不计量。要
-免 Key，设备必须已经获得 OpenAPI 授权，然后不再传 Key 即可（去掉 `openapi_key=` / `--key`）。
+- 不带 Key 的 `modeling` 请求（`AC_START`）开始录制后消耗授权分钟。
+- 每满 60 秒消耗 1 分钟；录制结束时不足 60 秒的部分再消耗 1 分钟。
+- 分钟用完后，设备按正常流程结束录制，已保存的数据不受影响；后续请求返回 `openapi license exhausted`。
 
 ### 2.3 Header 通用字段
 
-所有请求/响应/上报消息的第一个字段通常为 `Header`：
+除 JSON 心跳外，公开 Protobuf 请求、响应和上报消息的第一个字段（字段号 1）都是 `Header`：
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
@@ -146,7 +119,7 @@ Key 的请求仍然可用。本 SDK 不能授予或安装授权；授权状态�
 | `scaler` | sint64 | 缩放系数（点云等使用） |
 | `device_id` | string | 设备 ID（设备生成） |
 | `session_id` | string | 会话 ID（请求/上报端生成） |
-| `openapi_key` | string | API 密钥（可选；已获得 OpenAPI 授权的设备不需要） |
+| `openapi_key` | string | 旧版 API Key；仅用于已有 1.x 程序迁移，V2.x 留空 |
 
 ---
 
@@ -255,7 +228,7 @@ python device_config.py --auto-startup get    # 查询
 - 不需要 Key。`none`、`active`、`expired` 三种状态下都能查，设备未激活时也能查；查询不计量，
   不消耗录制分钟。
 - 只有心跳 `Features` 含 `"openapi_license"` 的设备有这个主题，发查询前先看心跳（见 2.2 节）。其他
-  设备（早期 Key 方案）不会响应，请求会超时。
+  使用 1.x 旧版 Key 方案的设备没有这个主题，请求会超时。
 - 本 SDK 不能授予或安装授权，这个接口只读。
 
 `info` 的字段：
@@ -438,7 +411,7 @@ python xpanel/main.py --lang zh       # 启动即中文（也可在菜单实时�
 - 菜单栏：
   - 设置 → 语言：中英文实时切换（**默认英文**），无需重启
   - 关于：显示构建时注入的程序版本号（从源码直接运行时为 `V0.0.0`）
-- 顶部连接栏：地址 / 端口 / 协议(MQTT·MQTTS) / 用户名 / 密码 / OpenAPI Key（可选） / 连接
+- 顶部连接栏：地址 / 端口 / 协议(MQTT·MQTTS) / 用户名 / 密码 / OpenAPI Key（仅 1.x） / 连接
   - 默认地址为 `192.168.55.1`
   - 用户名 / 密码仅在选择 MQTTS 协议时显示，需手动填写厂商提供的账号密码
     （切回 MQTT 时隐藏并清空）
@@ -479,11 +452,7 @@ python modeling.py --project demo --watch 5
 python heartbeat.py --seconds 15
 ```
 
-通用参数：`--host/--port/--tls/--username/--password/--key/--timeout`。`--key` 可选：已获得
-OpenAPI 授权的设备不需要。其他设备会拒绝没有有效 Key 的请求并返回 `EC_ProtoError`（`openapi auth error`，
-授权已用完时为 `openapi license exhausted`），对这类设备请加上 `--key <你的 OpenAPI Key>`。`modeling.py` 会等设备真正进入扫描中再开始计 `--watch`，
-停止后还会等设备回到待机，所以一次运行需要一分钟以上（Lixel L2Pro 上 `--watch 10` 实测 71 秒）。
-脚本清单见 `python/example/usage/README.md`。
+通用参数：`--host/--port/--tls/--username/--password/--key/--timeout`。V2.x 新项目不传 `--key`；该参数只供已有 1.x 程序迁移。许可状态为 `none` 或 `expired` 时，请联系 XGRIDS 开通或续期，不要用旧 Key 绕过许可。`modeling.py` 会等待设备进入扫描中，再按 `--watch` 观察，停止后继续等待设备回到待机；等待上限由 `--start-timeout` 和 `--stop-timeout` 控制。脚本清单见 `python/example/usage/README.md`。
 
 > `lio_pcl.py` 演示点云解压，需额外安装 `pip install lz4 zstandard`；
 > 未安装时脚本会打印提示并跳过点云解码。
@@ -522,13 +491,20 @@ xpanel/openapi_xpanel/i18n/openapi_<lang>.qm
 用户名密码。core 客户端 `connect()` 超时会抛 `TimeoutError`。
 
 **Q：请求无响应/超时？**
-确认请求 topic 与消息类型匹配、设备处于可响应状态。注意：部分请求在设备待机时不会被回复（如 `modeling_status`、`control_point`）。没有有效 OpenAPI 授权的设备在 `openapi_key` 缺失或不正确时会返回 `EC_ProtoError`，不属于超时：早期 Key 方案的设备和未授权的设备，`desc` 为 `openapi auth error`；授权的录制分钟已用完时，`desc` 为 `openapi license exhausted`。见 2.2 节。
-`openapi_license` 例外：心跳 `Features` 里没有 `"openapi_license"` 的设备没有这个主题，对它的请求会超时（见 4.2 节）。
-`request()` 默认 10s 超时，可用 `--timeout` 或 `request_timeout` 调整。
+
+按以下顺序检查：
+
+- 确认请求 Topic 与消息类型匹配，并确认设备处于可响应状态。`modeling_status`、`control_point` 等请求在待机时可能不回复。
+- V2.x 支持机型的许可状态为 `none` 时返回 `EC_ProtoError`（`openapi auth error`）；为 `expired` 时返回 `EC_ProtoError`（`openapi license exhausted`）。这两种情况都不是超时。
+- 已有 1.x 程序发送错误的旧版 Key 时也会返回 `openapi auth error`，见 2.2 节。
+- `openapi_license` 是例外。旧固件心跳里没有 `"openapi_license"` feature，也没有该 Topic，请求会超时，见 4.2 节。
+
+`request()` 默认超时为 10 秒，可通过 `--timeout` 或 `request_timeout` 调整。
 
 **Q：protobuf 版本报错？**
 运行 `python python/src/generate_proto.py` 重新生成，保持 gencode 与运行时版本一致；
-本项目默认使用纯 Python 实现规避 C 扩展不兼容。
+本项目默认使用 protobuf 自带的 upb（C 实现），upb 扩展不可用时，在程序启动之前设置
+`PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` 退回纯 Python 实现（见 3.1 节）。
 
 **Q：点云解码失败？**
 安装解压依赖 `pip install lz4 zstandard`，并确认设备处于扫描状态才有点云上报。

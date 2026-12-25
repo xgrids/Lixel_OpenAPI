@@ -38,16 +38,46 @@ Ubuntu 20.04 / 22.04 / 24.04（x86_64）上，并把 Python 客户端库作为�
 - [`docs/lixel_openapi_protocol_reference_en.md`](docs/lixel_openapi_protocol_reference_en.md) —— 协议参考（英文）
 - [`docs/lixel_openapi_protocol_reference_zh.md`](docs/lixel_openapi_protocol_reference_zh.md) —— 协议参考（中文）
 
+## 支持机型与连接范围
+
+从 2.0.0 起，本 SDK 仅支持 **Lixel L3、Lixel K2、Lixel L2Pro**。V2.x 文档只说明有线连接；其他机型以及 Wi-Fi、蓝牙配网不属于 V2.x 的支持范围，旧版集成请查阅对应的 1.x 文档。
+
 ## 2.1.0 的变化
-**OpenAPI-XPanel 新增 3D 视图。**新的「3D 视图」页显示实时点云（`lixel/application/report/lio_pcl`）、累积地图、轨迹和设备位姿（`lixel/application/report/lio_pose`）。它只订阅，不发布；开始和停止扫描请在「控制」页的「发布」面板里操作。画面需要 OpenGL 2.0 或更高版本，不满足时该页显示原因，XPanel 的其余功能照常使用。详见 [xpanel/README.zh-CN.md](xpanel/README.zh-CN.md)。
+**OpenAPI-XPanel 新增 3D 视图。** 新标签页显示实时点云（`lixel/application/report/lio_pcl`）、累积地图、轨迹和设备位姿（`lixel/application/report/lio_pose`）。
 
-**protobuf：默认使用 upb。**Python 客户端库不再强制使用 protobuf 的纯 Python 实现，改用自带的 upb（C 实现），解码更快。如果某个环境里 upb 扩展不能用，在程序启动**之前**设置 `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python`（protobuf 在第一次导入时读取它）；打包好的 `OpenAPI-XPanel` 可执行程序同样有效。`OpenAPI-XPanel --self-test` 会用 `protobuf=upb` 或 `protobuf=python` 打印正在使用的实现。见开发者指南 3.1 节（[English](docs/lixel_openapi_developer_guide_en.md)、[中文](docs/lixel_openapi_developer_guide_zh.md)）。
+该页面只订阅，不发布；开始和停止扫描仍在「控制」页的「发布」面板操作。画面需要桌面版 OpenGL 2.0 或更高版本；不满足时页面显示原因，XPanel 其他功能仍可使用。详见 [xpanel/README.zh-CN.md](xpanel/README.zh-CN.md)。
 
-**Python 示例的退出码与 C++ 示例一致。**`0` 成功；`1` 连不上、没有响应或连接中断；`2` 选项或取值有误；`3` 设备回答了错误码（响应照常打印）；`130` 被 Ctrl-C 中断。`modeling.py` 另有几个退出码，写在它的文件头和 [python/example/usage/README.md](python/example/usage/README.md) 里。与 2.0.x 相比：回答了错误码时以前退出码是 `0`，现在是 `3`；连接失败以前以 Python 回溯结束，现在打印一行原因并以 `1` 退出；动作或枚举名不存在的请求，以前会按默认值发出去，现在在发送之前就以 `2` 拒绝；`--timeout` 同时限制连接的等待时间。只把 `0` 当成功的调用脚本不用改，除非它依赖「设备回错误码时也是 `0`」。
+**protobuf：默认使用 upb。** Python 客户端不再强制使用 protobuf 的纯 Python 实现，默认改用自带的 upb 实现。
 
-**协议参考里关于 RTSP 和 HTTP 访问的说法已更正**（[English](docs/lixel_openapi_protocol_reference_en.md)、[中文](docs/lixel_openapi_protocol_reference_zh.md)）。第 5 节原先写设备同一时刻最多推送一路相机视频流；实际上能同时拉几路因机型而异（Lixel L2Pro 1 路，Lixel K2 最多 3 路且每个相机只保留一个客户端，Lixel L3 全设备最多 3 个连接），并且客户端在发送 `DESCRIBE` 时就被登记。第 7 节的 HTTP 访问部分补充了：工程在 U 盘上时 URL 用 `/udisk/`，Lixel L3 在 TF 卡上的工程用 `/sdcard/`，以及 `<host>` 的来源。
+如需回退，请在进程启动前设置 `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python`；protobuf 会在首次导入时读取该变量。打包后的 XPanel 同样支持。`OpenAPI-XPanel --self-test` 会输出 `protobuf=upb` 或 `protobuf=python`。详见开发者指南 3.1 节（[English](docs/lixel_openapi_developer_guide_en.md)、[中文](docs/lixel_openapi_developer_guide_zh.md)）。
 
-**为 2.0.x 编写的程序无需修改。**Python 客户端库（`example.core`）的接口不变，C++ 头文件、源码、示例和测试与 2.0.1 相同，只有版本号不同。为此把 2.0.1 的 18 个示例脚本原封不动地对 2.1.0 的库和一台假设备运行了一遍：18 个都打印了响应，退出码都是 `0`。程序唯一可能察觉的差别是上面的 protobuf 实现；需要纯 Python 实现的程序自己设置那个环境变量即可。
+**Python 示例采用与 C++ 示例一致的退出码约定。**
+
+| 退出码 | 含义 |
+|--------|------|
+| `0` | 成功 |
+| `1` | 连接失败、没有响应或连接中断 |
+| `2` | 选项或取值错误；不会向设备发送请求 |
+| `3` | 设备返回错误码；仍会打印响应 |
+| `130` | 被 Ctrl-C 中断 |
+
+`modeling.py` 还有附加退出码，见其文件头和 [python/example/usage/README.md](python/example/usage/README.md)。
+
+与 2.0.x 相比：
+
+- 设备返回错误码时，退出码由 `0` 改为 `3`。
+- 连接失败时打印一行原因并以 `1` 退出，不再以 Python 回溯结束。
+- 不存在的动作或枚举名会在发送前以 `2` 拒绝。
+- `--timeout` 同时限制连接和请求等待时间。
+
+**协议参考里关于 RTSP 和 HTTP 访问的说法已更正**（[English](docs/lixel_openapi_protocol_reference_en.md)、[中文](docs/lixel_openapi_protocol_reference_zh.md)）：
+
+- **RTSP：** 并发路数因机型而异。Lixel L2Pro 为 1 路；Lixel K2 最多 3 路且每个相机只保留一个客户端；Lixel L3 全设备最多 3 个连接。客户端发送 `DESCRIBE` 时即被登记。
+- **HTTP：** U 盘工程使用 `/udisk/`，Lixel L3 的 TF 卡工程使用 `/sdcard/`；协议参考同时说明客户端应采用哪个主机地址。
+
+**公开客户端库 API 与 2.0.x 保持源码兼容。** Python `example.core` 接口不变，C++ 头文件、源码、示例和测试除版本号外与 2.0.1 相同。
+
+运行时行为并非完全相同：protobuf 默认改用 upb，Python 示例脚本也采用上面的退出码。直接调用客户端库的程序通常不需要修改源码；显式依赖纯 Python protobuf 的程序需要设置环境变量，调用示例脚本的自动化程序则必须核对退出码迁移说明。
 
 ## 2.0.1 的变化
 
@@ -60,10 +90,9 @@ Python 和 C++ 的 `device_config` 示例用 `--auto-startup 1|0|get` 两种都�
 
 ## 2.0.0 的变化
 
-已获得 OpenAPI 授权的设备接受不带 OpenAPI Key 的请求；保持 `openapi_key` 为空（默认值），客户端就不会
-发送 Key。未授权或授权已用完的设备，会以 `EC_ProtoError` 拒绝没有有效 Key 的请求。仍使用早期 Key 方案的
-设备行为与 1.x 相同。有效 Key 在每一类设备上都可用，所以同一个程序可以同时面对这几类设备：只对需要 Key
-的设备设置 Key。为 1.x 编写的程序无需修改。线格式没有变化（`Header.openapi_key` 仍是第 6 号字段）。
+已获得有效 OpenAPI 授权的支持机型接受不带 OpenAPI Key 的请求。新的 2.x 集成保持 `openapi_key` 为空。
+
+该字段只为已有 1.x 程序迁移保留。授权缺失或用完时，不要把旧 Key 当作替代方案，请联系 XGRIDS 开通或续期。线格式没有变化（`Header.openapi_key` 仍是第 6 号字段）。
 
 支持的设备可以用 `openapi_license` 查询授权状态和剩余录制分钟（开发指南 4.2 节）。
 
@@ -78,8 +107,7 @@ C++ 客户端可以只按 CA 校验设备证书、不校验主机名（`Transpor
 `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname`（见 [TLS 证书校验](cpp/README.zh-CN.md#tls-证书校验)）。
 C++ 示例会拒绝会被忽略的 TLS 选项（例如没有 `--tls` 时给了 `--ca-file`），以退出码 2 退出。
 
-2.0.0 的 C++ 客户端在真机上对一台没有 OpenAPI 授权的 L3 做了验证：TLS 握手、带与不带 OpenAPI Key 的只读请求示例，
-以及 `heartbeat`、`device_status`、`system_error`、`lio_pose` 的订阅（见 [cpp/README.zh-CN.md](cpp/README.zh-CN.md)）。已获得授权的设备和会改动设备的示例尚未测试。
+2.0.0 的 C++ 客户端在真机上对一台没有 OpenAPI 授权的 L3 做过 TLS 和只读请求验证，也覆盖了旧 Key 的 1.x 迁移兼容性；该 Key 流程不是 V2.x 新项目的推荐接入方式。`heartbeat`、`device_status`、`system_error`、`lio_pose` 的订阅结果见 [cpp/README.zh-CN.md](cpp/README.zh-CN.md)。已获得授权的设备和会改动设备的示例尚未测试。
 
 ## 从 1.0.x 升级
 

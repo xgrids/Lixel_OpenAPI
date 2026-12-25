@@ -12,7 +12,7 @@ cd python/example/usage
 python device_info.py --host 192.168.55.1 --port 1883
 ```
 
-`--key` is optional: it is not needed when the device holds an active OpenAPI authorization. Any other device rejects requests without a valid key with `EC_ProtoError` (`openapi auth error`, or `openapi license exhausted` when the authorization is used up); for such a device add `--key <your OpenAPI Key>`.
+`--key` exists only to migrate an existing 1.x program. A new V2.x integration activates the device's OpenAPI license and sends no key. If the license is missing or exhausted, contact XGRIDS instead of using a legacy key as a fallback.
 
 Common connection parameters (available to all scripts):
 
@@ -23,12 +23,22 @@ Common connection parameters (available to all scripts):
 | `--tls` | use MQTTS(TLS) | off |
 | `--username` | MQTT username | empty |
 | `--password` | MQTT password | empty |
-| `--key` | OpenAPI Key (optional; not needed for a device with an active OpenAPI authorization) | empty |
+| `--key` | Legacy OpenAPI Key; existing 1.x migrations only | empty |
 | `--timeout` | connect and request timeout (seconds, greater than 0) | 10 |
 
-Exit status (the same as the C++ examples, see [../../../cpp/README.md](../../../cpp/README.md)): `0` success; `1` could not connect, no response, or the connection was lost; `2` a bad option or value (nothing is sent; an action or enum name that does not exist is refused here, before any request); `3` the device answered with an error code (the response is printed anyway); `130` interrupted with Ctrl-C. The subscription scripts (`--seconds`) use `0`, `1`, `2` and `130`. `modeling.py` has more codes, listed below.
+### Common exit statuses
 
-Extra parameters of `modeling.py`:
+| Exit status | Meaning |
+|-------------|---------|
+| `0` | Success |
+| `1` | Connection failed, no response, or connection lost |
+| `2` | Invalid option or value; nothing is sent |
+| `3` | Device returned an error code; response is still printed |
+| `130` | Interrupted with Ctrl-C |
+
+Subscription scripts use `0`, `1`, `2` and `130`. `modeling.py` adds the codes listed below.
+
+### Extra parameters of `modeling.py`:
 
 | Parameter | Description | Default |
 |------|------|--------|
@@ -37,7 +47,19 @@ Extra parameters of `modeling.py`:
 | `--start-timeout` | max seconds to wait for the device to start scanning | 90 |
 | `--stop-timeout` | max seconds to wait for the device to return to standby | 180 |
 
-Exit codes of `modeling.py` (the same as the C++ example `modeling`): `0` success, `1` could not connect, or timeout while starting or stopping, `2` the device was not in standby (or a bad option), `3` the device rejected `AC_START`, `4` no response to `AC_START` or `AC_STOP`, `5` the connection was lost, so a request could not be sent, `130` interrupted with Ctrl-C (`AC_STOP` is still sent). Starting takes several seconds (the device goes standby -> starting -> scanning) and stopping takes tens of seconds, so a full run takes a minute or more (71 s was measured with `--watch 10` on a Lixel L2Pro).
+### Exit statuses of `modeling.py`
+
+| Exit status | Meaning |
+|-------------|---------|
+| `0` | Success |
+| `1` | Connection failed, or start/stop wait timed out |
+| `2` | Device was not in standby, or an option was invalid |
+| `3` | Device rejected `AC_START` |
+| `4` | No response to `AC_START` or `AC_STOP` |
+| `5` | Connection was lost before a request could be sent |
+| `130` | Interrupted with Ctrl-C; `AC_STOP` is still sent |
+
+The script follows device states instead of sleeping for a fixed duration. `--start-timeout` and `--stop-timeout` set its wait limits.
 
 ## Script overview
 

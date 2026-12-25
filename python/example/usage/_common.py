@@ -67,8 +67,7 @@ def build_arg_parser(description: str) -> argparse.ArgumentParser:
     parser.add_argument("--username", default="", help="MQTT username")
     parser.add_argument("--password", default="", help="MQTT password")
     parser.add_argument("--key", default="",
-                        help="OpenAPI Key (optional; not needed for a device with an active "
-                             "OpenAPI authorization)")
+                        help="legacy OpenAPI Key (existing 1.x migrations only; leave empty for V2.x)")
     parser.add_argument("--timeout", type=positive_seconds, default=10.0,
                         help="connect and request timeout (seconds)")
     return parser

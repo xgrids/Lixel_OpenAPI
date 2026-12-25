@@ -99,7 +99,7 @@ INTERFACES: list[ApiInterface] = [
               '"OpenapiLicenseState":"active","OpenapiLicenseText":"Authorized"}. '
               "OpenapiLicenseState is none, active or expired and is left out while "
               "the device cannot read it. A heartbeat without Features comes from a "
-              "device on the earlier key-based scheme.",
+              "legacy 1.x firmware outside the V2.x support scope.",
     ),
     ApiInterface(
         key="device_status",
@@ -295,7 +295,7 @@ INTERFACES: list[ApiInterface] = [
                     "mode, etc.",
         request=_req("lixel/application/request/set_rtk_advance", "SetRtkAdvanceRequest"),
         response=_rsp("lixel/application/response/set_rtk_advance", "SetRtkAdvanceResponse"),
-        notes="rtk_register_code / rtk_control_mode apply to the L2PS1 model only.",
+        notes="rtk_register_code / rtk_control_mode are legacy L2PS1 fields and are unsupported by the V2.x supported models.",
     ),
 
 ]

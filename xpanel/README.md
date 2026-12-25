@@ -16,7 +16,7 @@ package dependency. The repository overview is in [../README.md](../README.md).
 - Subscribe panel: topic and wildcard subscriptions, received-message list with a detail view
 - 3D view (second tab): live LIO point cloud, voxel-deduplicated accumulated map, trajectory and
   device pose axes, with a "Clear map" button. It only subscribes and never publishes
-- Optional OpenAPI Key field in the connection bar
+- Legacy OpenAPI Key field for existing 1.x migrations
 - MQTT / MQTTS (TLS) connection to the device
 - English / Chinese UI, switchable at runtime via **Settings → Language**
 - One-file executable packaging via Nuitka
@@ -131,11 +131,12 @@ PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python python xpanel/main.py
 
 ## Connecting to a device
 
-The connection bar is prefilled with the default device address `192.168.55.1` and port 1883
-(MQTT). Which protocol a device supports (MQTT on 1883, or MQTTS on 8883 with a user name and
-password that the vendor provides) depends on the product model: see section 2.1 "Connection
-Parameters" of the [developer guide](../docs/lixel_openapi_developer_guide_en.md#21-connection-parameters)
-and the description of the connection bar in section 6 "GUI Control Panel".
+The connection bar is prefilled with device address `192.168.55.1` and the MQTT port. V2.x supports only three models:
+
+- **Lixel L2Pro:** MQTT.
+- **Lixel L3 and Lixel K2:** MQTTS with credentials provided by XGRIDS.
+
+Current documentation covers wired connections only; see section 2.1 of the [developer guide](../docs/lixel_openapi_developer_guide_en.md#21-connection-parameters). The OpenAPI Key field is only for migrating an existing 1.x program; leave it empty for a new V2.x integration.
 
 ## 3D view
 
@@ -192,9 +193,9 @@ screenshot.
 # Output: xpanel/dist/OpenAPI-XPanel, plus LICENSE.txt and THIRD-PARTY-NOTICES.txt next to it
 ```
 
-`build.sh` installs the exact versions of [requirements-build.txt](requirements-build.txt) into the
-build container, so a new image and an older one produce the same executable; they match
-[Dockerfile](Dockerfile) and the versions in `THIRD-PARTY-NOTICES.txt`.
+`build.sh` pins the Python dependencies listed in [requirements-build.txt](requirements-build.txt) to exact versions. The numpy, pyqtgraph, PyOpenGL and lz4 versions also match `THIRD-PARTY-NOTICES.txt`.
+
+The executable embeds the current build time, and the base image and APT packages are not pinned by content digest. Builds made at different times are therefore not guaranteed to be byte-for-byte identical. Release builds should use a clean image rebuilt from the current Dockerfile.
 
 `build.sh` needs Docker and network access (if `archive.ubuntu.com` is not reachable from your network,
 set `XPANEL_APT_MIRROR`, for example `XPANEL_APT_MIRROR=<your apt mirror>/ubuntu ./xpanel/build.sh V2.1.0`;

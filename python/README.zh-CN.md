@@ -4,6 +4,8 @@
 图形界面 **OpenAPI-XPanel** 是单独的目录 [../xpanel](../xpanel/README.zh-CN.md)。C++ 方式见
 [../cpp](../cpp/README.zh-CN.md)；仓库总览见 [../README.zh-CN.md](../README.zh-CN.md)。
 
+> 从 2.0.0 起，仅支持 Lixel L3、Lixel K2 和 Lixel L2Pro；V2.x 只说明有线连接。
+
 > 中文 README。English version: [README.md](README.md)。
 
 **本页所有命令都在仓库根目录执行**，所以每条路径都以 `python/` 开头。
@@ -84,8 +86,7 @@ cd python/example/usage
 python device_info.py --host 192.168.55.1 --port 1883
 ```
 
-通用参数：`--host`、`--port`、`--tls`、`--username`、`--password`、`--key`（可选，
-设备已获得 OpenAPI 授权时不需要）、`--timeout`。
+通用参数：`--host`、`--port`、`--tls`、`--username`、`--password`、`--key`（仅迁移已有 1.x 程序时使用；V2.x 新项目不传）、`--timeout`。
 完整列表与各脚本说明见
 [example/usage/README.md](example/usage/README.md)。
 

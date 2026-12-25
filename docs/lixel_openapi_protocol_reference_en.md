@@ -4,171 +4,44 @@
 
 The **Lixel series** is a line of innovative handheld 3D scanning devices. **Lixel OpenAPI** is a set of communication protocol interfaces provided by the Lixel device software. By using this communication interface, users can conveniently control Lixel devices and obtain real-time data from them. Based on this interface, users can develop applications that integrate with Lixel devices. This document provides a detailed description of the communication methods and protocols of the Lixel OpenAPI.
 
+From 2.0.0 onward, this document applies only to the Lixel L3, Lixel K2 and Lixel L2Pro, and covers only the wired connections supported by V2.x. Other models and Wi-Fi/Bluetooth provisioning belong to legacy versions; refer to the corresponding 1.x documentation.
+
 ## 2. Communication Methods
 
-### 2.1 Local Communication
+### 2.1 Wired Local Communication
 
-Lixel devices have a built-in MQTT broker and RTSP service. Real-time control and real-time point cloud data are transmitted via MQTT, while real-time video is transmitted via RTSP. Lixel devices support both wired and wireless networking with other devices: the wired method uses a USB cable for connection, and the wireless method uses Wi-Fi for networking.
+Lixel devices have a built-in MQTT broker and RTSP server. Real-time control and point clouds use MQTT or MQTTS; real-time video uses RTSP. V2.x supports two wired networking methods:
 
-> 💡 **MQTT connection parameters**
-> - MQTT version: V3.1.1
-> - MQTT address: `mqtt://192.168.55.1` (For wired networking, a fixed IP is used, while for wireless networking, the IP is obtained through the Bluetooth GATT service.)
-> - MQTT port: 1883
+- **Direct USB cable**: the device address is fixed at `192.168.55.1`, and the computer obtains an address through DHCP.
+- **USB-C to RJ45 Ethernet**: configure a static IP for `eth1`, then connect to that IP. Configure it on the device screen for a Lixel L3, or in the Lixel Go App for a Lixel K2 or Lixel L2Pro.
+
+See section 2.1 of the developer guide for MQTT/MQTTS ports, credentials and model mapping. The OpenAPI topics and protobuf payloads are the same for both wired methods.
 
 ```text
-        Lixel device                              App
+        Lixel device                              Client
   +--------------------+                  +--------------------+
-  |    MQTT Broker     | ---- MQTT -----> |  command / data    |
-  |    RTSP-server     | ---- RTSP -----> |  real time video   |
+  |    MQTT Broker     | ---- MQTT(S) --->|  command / data    |
+  |    RTSP server     | ---- RTSP ------>|  real-time video   |
   +--------------------+                  +--------------------+
 ```
 
-#### 2.1.1 USB Connect
+#### 2.1.1 Direct USB Cable
 
-> 💡 Devices running Linux, Windows, or Android utilize RNDIS for network sharing with Lixel devices.
-> iOS devices employ USB Tethering for network sharing with Lixel devices.
+Connect the device directly to the computer with a USB cable. The device address is fixed at `192.168.55.1`, and the computer obtains an address through DHCP. No network configuration is required on the device or in an App.
 
-```text
-  Lixel device (192.168.55.1)                     other device
-      +---------+                                    +---------+
-      |   USB   | <----- RNDIS / USB Tethering ----> |   USB   |
-      +---------+                                    +---------+
-```
+#### 2.1.2 USB-C to RJ45 Ethernet
 
-#### 2.1.2 Wi-Fi Connect
+Connect a network cable through a USB-C to RJ45 adapter and configure a static IP for `eth1`. Use that IP for MQTT/MQTTS, RTSP and project-file access.
 
-> 💡 Lixel devices support wireless connections in three modes: **Normal Mode** (other devices act as the hotspot), **Quick Connect Mode** (the Lixel device acts as the hotspot), and **Bridge Mode** (using a router). All modes require Bluetooth for network configuration. The Lixel device accepts a Bluetooth connection to configure Wi-Fi, enabling the device to connect to the specified network.
->
-> The Bluetooth naming rule of Lixel devices consists of 10 characters: it starts with the fixed prefix **"XGR-"**, followed by the last 6 digits of the SN code. For example: **"XGR-A12345"**.
+The computer must be on the same subnet as the device or be able to reach it through a router; configure a gateway for routed access. See “Ethernet connection (USB-C to RJ45)” in the website documentation for the operation steps.
 
-```text
-      Lixel device                                 other device
-      +---------+                                      +---------+
-      |   BT    | <----- Bluetooth (network config) -> |   BT    |
-      |  WiFi   | <----- WiFi (data) ----------------> |  WiFi   |
-      +---------+                                      +---------+
-```
+### 2.2 OpenAPI License and Legacy Key
 
-Bluetooth service definition:
+A new V2.x integration activates the OpenAPI license on the device and sends requests without a key. State `active` executes requests normally; `none` returns `openapi auth error`; `expired` returns `openapi license exhausted`.
 
-```cpp
-/* Android GATT Characteristic Types */
-#define UUID_GATT 0x1801
-#define GATT_CHARAC_WIFI_INFO_SET 0x2AB0
-#define GATT_CHARAC_WIFI_STATUS_GET 0x2AB1
+`Header.openapi_key` remains only to migrate an existing 1.x program. Do not request or use a key for a new integration, and do not use a legacy key to bypass a missing or exhausted license.
 
-/* iOS GATT Characteristic Types */
-#define IOS_UUID_GATT 0x7F00
-#define IOS_GATT_CHARAC_WIFI_INFO_SET 0x7F01
-#define IOS_GATT_CHARAC_WIFI_STATUS_GET 0x7F02
-
-#pragma pack(1)
-/***********************************************************
- * WiFi status information (device -> Android)
- * ssid_len : 0 means WiFi is disconnected
- * ssid     : WiFi access point name
- * ip_len   : 0 means WiFi has no assigned IP
- * ip       : WiFi IP address
- * auth_mode: Not used yet
- * wifi_mode: 0 - STA mode  1 - AP mode (Quick Connect mode) 255 - ignore WiFi mode
- **********************************************************/
-typedef struct wifi_info_s {
-    uint8 ssid_len;
-    uint8 ssid[32];
-    uint8 passwd_len;
-    uint8 passwd[64];
-    uint8 auth_mode;
-    uint8 wifi_mode;        // 0: Normal mode 1: Quick Connect mode 255: Only configure country code
-    uint8 country_code[2];  // Country code (ISO2)
-} wifi_info_t;
-
-typedef struct wifi_status_s {
-    uint8 ssid_len;
-    uint8 ssid[32];
-    uint8 ip_len;
-    uint8 ip[16];
-    uint8 connect_state;    // 0 - Not connected 1 - Connected successfully 2 - Connecting 3 - Device scanning
-    uint8 wifi_mode;        // 0: Normal mode 1: Quick Connect mode
-    uint8 country_code[2];  // Country code (ISO2)
-} wifi_status_t;
-#pragma pack()
-```
-
-The BLE network-configuration flow between the Lixel device and the APP is as follows:
-
-```text
-        Lixel device                                    APP
-  +----------------------+                     +----------------------+
-  | BLE set to slave mode|                     | BLE set to master mode|
-  +----------+-----------+                     +----------+-----------+
-             |                                            |
-             v                                            v
-  +----------------------+                     +----------------------+
-  | start broadcast BLE  |                     |      search BLE      |
-  +----------+-----------+                     +----------+-----------+
-             |                                            |
-             v            <---- connecting... ---->       v
-  +----------------------+                     +----------------------+
-  |     wait connect     |                     |     BLE connect      |
-  +----------+-----------+                     +----------+-----------+
-             |                                            |
-             |  <-------- BLE connect success --------    |
-             v                                            v
-  +----------------------+   BLE connect success  +----------------------+
-  |   send wifi status   | ---------------------> |   get wifi status    |
-  +----------+-----------+                     +----+------------+------+
-             |                                      |            |
-             |                        wifi connect  |            | wifi
-             |                              failed   v           | connected
-             |                     +----------------------+      |
-             |   <---- wifi info --|    send wifi info     |     |
-             v                     +----------+-----------+      |
-  +----------------------+                     |                 |
-  |    get wifi info     |                     v                 v
-  +----------+-----------+                +----------------------+
-             |                            |         end          |
-             v                            +----------------------+
-  +----------------------+
-  |     connect wifi     |
-  +----------+-----------+
-             |
-             v
-  +----------------------+
-  |         end          |
-  +----------------------+
-```
-
-### 2.2 Communication Authentication (key optional)
-
-`openapi_key` is optional. For each request the device decides in this order:
-
-1. The header carries a valid `openapi_key`, and on a device that checks `device_id` the `device_id` matches: the request is executed as before 2.0.0. It is not metered and does not depend on the authorization state in step 3.
-2. The header carries a valid `openapi_key`, but the `device_id` does not match: the device replies with `error.code` set to `EC_ProtoError` and `error.desc` set to `device auth error`.
-3. The header carries no `openapi_key`, or a wrong one (a wrong key is treated like no key): the authorization state of the device decides.
-
-| Authorization state of the device | Reply to a request without a valid key |
-|-----------------------------------|----------------------------------------|
-| `active` (authorized) | The request is executed. |
-| `expired` (the recording minutes of the authorization are used up) | `error.code` = `EC_ProtoError` (0x32040001), `error.desc` = `openapi license exhausted`. |
-| `none` (the firmware supports authorization, the device has none) | `error.code` = `EC_ProtoError`, `error.desc` = `openapi auth error`. |
-| Earlier key-based scheme (the firmware does not support authorization) | `error.code` = `EC_ProtoError`, `error.desc` = `openapi auth error`, and no business data. The key is provided by XGRIDS. |
-
-The 12 request/response interfaces listed in section 4 of the developer guide (not counting `openapi_license`, which does not check the key; see 3.8), `device_info` included, behave this way.
-
-How to tell which row applies to a device: see the `Features` and `OpenapiLicenseState` fields of the heartbeat in section 3.1. A client that has a valid key may always send it, because every kind of device accepts it; a client without a key sends none.
-
-The authorization is granted by XGRIDS; this SDK cannot grant or install it, and reads the authorization state from the heartbeat (section 3.1); the authorization code and the remaining minutes are queried with `openapi_license` (section 3.8). Only a recording started by a `modeling` request with `AC_START` that carries no key is metered; see section 2.2 of the developer guide for the rules.
-
-```protobuf
-message Header {
-    uint32 seq = 1;   // Frame sequence number
-    sint64 stamp = 2; // Frame timestamp
-    sint64 scaler = 3; // Scaling factor (positive: magnification, negative: reduction, 0: disable scaling)
-    string device_id = 4;            // Device ID (generated by the device)
-    string session_id = 5;           // Session ID (generated by the requester/reporter)
-    optional string openapi_key = 6; // API key, optional (not needed by a device with an active OpenAPI authorization; see docs)
-}
-```
+The `openapi_license` query does not check a key. Legacy firmware without that topic causes the request to time out.
 
 ## 3. Real-time Control Protocol (MQTT)
 
@@ -204,7 +77,7 @@ The fields below are added by firmware that supports OpenAPI authorization (see 
 
 | Field | Type | Values | Description |
 |-------|------|--------|-------------|
-| `Features` | string array | contains `"openapi_license"` | The firmware supports OpenAPI authorization. A heartbeat without this field, or whose array does not contain this value, comes from a device on the earlier key-based scheme. |
+| `Features` | string array | contains `"openapi_license"` | The firmware supports OpenAPI authorization. A heartbeat without this field, or whose array does not contain this value, comes from legacy 1.x firmware outside the V2.x support scope. |
 | `OpenapiLicenseState` | string | `none`, `active`, `expired` | Authorization state. Left out while the device cannot read its own authorization state. |
 | `OpenapiLicenseText` | string | `Not authorized`, `Authorized`, `Expired` | State as English text that can be shown as is. Left out together with `OpenapiLicenseState`. |
 
@@ -414,7 +287,7 @@ message SystemErrorReport {
 
 ### 3.8 Authorization Query
 
-> ⚠ **Note:** Only a device whose heartbeat `Features` contains `"openapi_license"` has this topic (see 3.1). A device on the earlier key-based scheme does not respond; the request times out instead of returning an error response.
+> ⚠ **Note:** Only a device whose heartbeat `Features` contains `"openapi_license"` has this topic (see 3.1). Legacy 1.x firmware has no such topic; the request times out instead of returning an error response.
 
 This SDK uses `AC_GET_CONFIG` only. The topic does not check `openapi_key` and is not bound by the authorization-state rules of 2.2: the query works in all three states (`none`, `active`, `expired`) and also when the device is not activated, with or without a key and whether or not the key is correct. The query is not metered. This SDK cannot grant or install an authorization.
 
@@ -591,7 +464,7 @@ The Lixel device has a built-in RTSP server. When the device successfully starts
 
 | Parameter | Description |
 |-----------|-------------|
-| `lixel_device_ipaddr` | IP address of the Lixel device: fixed at `192.168.55.1` for wired connection; use Bluetooth to obtain the Wi-Fi address for wireless connection; fixed at `192.168.56.1` in flash (Quick Connect) mode |
+| `lixel_device_ipaddr` | IP address of the Lixel device: `192.168.55.1` for a direct USB cable; for USB-C to RJ45 Ethernet, use the static IP configured for the device's `eth1` port |
 | `camera_name` | Camera name. Must be obtained by sending a device information request (`DeviceInfoRequest`) via MQTT: `DeviceInfoResponse.device_info.camera_info.camera_list`. On the Lixel K2 and the Lixel L2Pro the list has three fixed positions, left, center and right; a position whose camera does not exist or has no preview enabled is an empty string (for example `["left", "", "right"]`), and empty strings must be skipped when building the address. On the Lixel L3 the list holds the camera names of the model and no empty strings |
 
 How many streams can be pulled at the same time depends on the model:
@@ -620,7 +493,9 @@ The file access feature (Samba) is disabled by default. It must be enabled throu
 
 ### HTTP access
 
-Besides Samba, the URLs returned in `ProjectInfo.*_url` (`ProjectListResponse`) and `ModelingStatusResponse.*_url` are HTTP addresses of the form `http://<host>/static/<project directory>/...`. In `ProjectInfo.*_url`, a project on an external USB drive has `/udisk/` in place of `/static/`, and on a Lixel L3 a project on the TF card has `/sdcard/`; `ModelingStatusResponse.*_url` always use `/static/`. The device fills in `<host>` itself: the IPv4 address of its wireless interface (`wlan0`), or `192.168.55.1` when that interface has no address. The client may not be able to reach that address: on a Lixel L2Pro the returned `<host>` was measured as `192.168.56.1` over the wired connection, which is not reachable; `192.168.55.1` is the address of the USB wired connection (see `lixel_device_ipaddr` in section 5), so a client that reaches the device another way, for example through its network port, or after the USB cable is unplugged, cannot use it. Clients should replace the host part of the URL with the address used for the MQTT connection and keep the rest of the URL.
+Besides Samba, `ProjectInfo.*_url` in `ProjectListResponse` and `ModelingStatusResponse.*_url` return HTTP addresses. The host written by the device is not necessarily reachable through the current wired link.
+
+Before access, replace only the host part with the device address used for MQTT/MQTTS; keep the path and query unchanged. Use `192.168.55.1` for a direct USB cable, or the static IP configured for `eth1` for USB-C to RJ45 Ethernet.
 
 ## 8. Error Code Definition
 
@@ -751,7 +626,7 @@ message Header {
     sint64 scaler = 3; // scale factor (positive: magnify, negative: shrink, 0: disable scaling)
     string device_id = 4;            // device ID (generated by the device)
     string session_id = 5;           // session ID (generated by the request/report side)
-    optional string openapi_key = 6; // API key, optional (not needed by a device with an active OpenAPI authorization; see docs)
+    optional string openapi_key = 6; // legacy 1.x migration only; leave empty for V2.x (see docs)
 }
 
 message Error {
@@ -916,7 +791,7 @@ message RtkStatus {
     RtkAttr.State state = 2;
     NavSatState navsat_state = 3; // satellite state
     sint32 navsat_nums = 4;       // number of satellites
-    bool auth_expired = 5;        // RTK authorization expired (scanning forbidden after expiry, L2PS1 only)
+    bool auth_expired = 5;        // legacy L2PS1 field; unsupported by the V2.x supported models
     string register_status = 7;   // "YES": permanent auth, "NO": unregistered, "2025-01-01": expiry date
 }
 
@@ -1462,8 +1337,8 @@ message SetRtkAdvanceRequest {
     Header header = 1;
     optional RtkAttr.Type rtk_type = 2;     // RTK type
     repeated string satellite_system = 3;   // satellite systems
-    optional string rtk_register_code = 7;  // register code (L2PS1 model only)
-    optional sint32 rtk_control_mode = 8;   // control mode (0: default, 1: passthrough, L2PS1 model only)
+    optional string rtk_register_code = 7;  // legacy L2PS1 field; unsupported by the V2.x supported models
+    optional sint32 rtk_control_mode = 8;   // legacy L2PS1 field; unsupported by the V2.x supported models
 }
 
 message SetRtkAdvanceResponse {

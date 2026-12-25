@@ -29,6 +29,8 @@ GCC 11.4.0，包含 `broker_integration` 和 `examples_e2e`）全部通过。`de
 | 真机上的 TLS（2.0.0） | 一台 Lixel L3 的 8883 端口，使用 `device_info` 示例：不传 `--ca-file`，或传 `--ca-file certs/lixel_mqtts_ca.crt` 但不加 `--no-verify-hostname` 时，握手被拒；传 `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname` 和传 `--insecure` 时握手成功；把服务器证书或系统 CA 合集当 `--ca-file` 时握手被拒 |
 | 真机上经 MQTTS 的只读示例（2.0.0） | 同一台 L3，没有 OpenAPI 授权（`state` 为 `none`），连接参数为 `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname`。不传 `--key`：`openapi_license` 回答成功；`device_info`、`modeling_status`、`project_list`、`get_ntrip_profile`、`get_rtk_advance` 被拒，回 `EC_ProtoError`（`openapi auth error`），退出码 3；`heartbeat`、`device_status` 在 8 秒内收到上报；`system_error`、`lio_pose` 订阅成功，8 秒内没有收到消息，当时设备处于待机。订阅类示例只在不传 `--key` 时运行过。传有效的 OpenAPI Key 时，请求/响应类示例：`device_info`、`project_list`、`get_ntrip_profile`、`get_rtk_advance`、`openapi_license` 回答成功；`modeling_status` 回 `EC_RequestError`（`not scanning`），因为设备处于待机 |
 
+> 上表中带 Key 的部分是 1.x 程序迁移兼容性测试记录，不是 V2.x 新项目的推荐接入方式。
+
 | 未验证 | |
 |--------|---|
 | 真机上经 MQTTS 运行会改动设备的示例（`device_control`、`device_config`、`modeling`、`set_ntrip_profile`、`set_rtk_advance`、`control_point`、`measure_point`） | 未运行 |
@@ -101,7 +103,7 @@ target_link_libraries(my_app PRIVATE LixelOpenApi::lixel_openapi)
 
 lixel::openapi::ClientOptions options;
 options.transport.host = "192.168.55.1";
-// options.openapi_key = "<你的 Key>";  // 仅早期 Key 方案的设备需要
+// options.openapi_key = "<你的旧版 Key>";  // 仅迁移已有 1.x 程序时保留
 lixel::openapi::Client client(options);
 if (!client.Connect().ok()) return 1;
 
@@ -191,11 +193,10 @@ CA 校验确认设备出示的是该 CA 签发的证书，不能区分具体是�
 ./cpp/build/examples/device_info
 ./cpp/build/examples/modeling --project demo --watch 8
 ./cpp/build/examples/lio_pcl --seconds 20                       # 设备扫描期间
-./cpp/build/examples/device_info --key <你的 Key>               # 仍使用早期 Key 方案的设备
+./cpp/build/examples/device_info --key <你的旧版 Key>           # 仅迁移已有 1.x 程序
 ```
 
-通用选项：`--host`（默认 `192.168.55.1`）、`--port`、`--tls`、`--username`、`--password`、`--key`（可选，
-设备已获得 OpenAPI 授权时不需要）、`--timeout`，TLS 另有 `--ca-file`、`--no-verify-hostname` 和 `--insecure`（Python 脚本里没有，见 [TLS 证书校验](#tls-证书校验)）。其余见 `--help`。退出码：0 成功，
+通用选项：`--host`（默认 `192.168.55.1`）、`--port`、`--tls`、`--username`、`--password`、`--key`（仅用于已有 1.x 程序迁移，V2.x 留空）、`--timeout`，TLS 另有 `--ca-file`、`--no-verify-hostname` 和 `--insecure`（Python 脚本里没有，见 [TLS 证书校验](#tls-证书校验)）。其余见 `--help`。退出码：0 成功，
 1 连不上或没有回答，2 选项错误（`modeling`：设备不在待机），3 设备回了错误码（回答照常打印），130 被中断。
 `modeling` 还有更多退出码，写在它的源码头部。
 

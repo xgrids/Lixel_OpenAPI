@@ -5,6 +5,8 @@ script per interface. Linux only. The graphical control panel **OpenAPI-XPanel**
 directory, [../xpanel](../xpanel/README.md). The C++ way is in [../cpp](../cpp/README.md); the
 repository overview is in [../README.md](../README.md).
 
+> From 2.0.0 onward, only the Lixel L3, Lixel K2 and Lixel L2Pro are supported; V2.x documentation covers wired connections only.
+
 > English README. 中文版见 [README.zh-CN.md](README.zh-CN.md)。
 
 **All commands on this page are run from the repository root**, so every path starts with
@@ -89,7 +91,7 @@ python device_info.py --host 192.168.55.1 --port 1883
 ```
 
 Common parameters: `--host`, `--port`, `--tls`, `--username`, `--password`,
-`--key` (optional; not needed when the device holds an active OpenAPI authorization),
+`--key` (only while migrating an existing 1.x program; omit it for a new V2.x integration),
 `--timeout`.
 See [example/usage/README.md](example/usage/README.md)
 for the full list and per-script descriptions.

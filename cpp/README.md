@@ -34,6 +34,8 @@ including `broker_integration` and `examples_e2e`) were repeated and pass.
 | TLS against a real device (2.0.0) | one Lixel L3 on port 8883, with the `device_info` example: without `--ca-file`, and with `--ca-file certs/lixel_mqtts_ca.crt` but without `--no-verify-hostname`, the handshake is refused; with `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname` and with `--insecure` it succeeds; the server certificate or the system CA bundle as `--ca-file` is refused |
 | Read-only examples over MQTTS on a real device (2.0.0) | the same L3, which holds no OpenAPI authorization (`state` `none`), with `--ca-file certs/lixel_mqtts_ca.crt --no-verify-hostname`. Without `--key`: `openapi_license` answered with success; `device_info`, `modeling_status`, `project_list`, `get_ntrip_profile` and `get_rtk_advance` were refused with `EC_ProtoError` (`openapi auth error`) and exit status 3; `heartbeat` and `device_status` received reports during 8 s; `system_error` and `lio_pose` subscribed without error and received no message during 8 s, with the device in standby. The subscriptions were run without `--key` only. With a valid OpenAPI Key, the request/response examples: `device_info`, `project_list`, `get_ntrip_profile`, `get_rtk_advance` and `openapi_license` answered with success; `modeling_status` answered `EC_RequestError` (`not scanning`), as the device was in standby |
 
+> The key-based part of this table is a historical 1.x migration-compatibility test, not the recommended flow for a new V2.x integration.
+
 | Not verified | |
 |--------------|---|
 | Examples that change the device (`device_control`, `device_config`, `modeling`, `set_ntrip_profile`, `set_rtk_advance`, `control_point`, `measure_point`) over MQTTS on a real device | not run |
@@ -111,7 +113,7 @@ Connect, send a request, read the answer:
 
 lixel::openapi::ClientOptions options;
 options.transport.host = "192.168.55.1";
-// options.openapi_key = "<your key>";  // only for a device on the earlier key-based scheme
+// options.openapi_key = "<your legacy key>";  // only while migrating an existing 1.x program
 lixel::openapi::Client client(options);
 if (!client.Connect().ok()) return 1;
 
@@ -214,11 +216,11 @@ them in `cpp/build/examples/`.
 ./cpp/build/examples/device_info
 ./cpp/build/examples/modeling --project demo --watch 8
 ./cpp/build/examples/lio_pcl --seconds 20                       # while the device scans
-./cpp/build/examples/device_info --key <your key>               # device on the earlier key-based scheme
+./cpp/build/examples/device_info --key <your legacy key>        # existing 1.x migration only
 ```
 
 Common options: `--host` (default `192.168.55.1`), `--port`, `--tls`, `--username`, `--password`,
-`--key` (optional; not needed when the device holds an active OpenAPI authorization), `--timeout`, and for TLS
+`--key` (existing 1.x migrations only; leave empty for V2.x), `--timeout`, and for TLS
 `--ca-file`, `--no-verify-hostname` and `--insecure` (not in the Python scripts; see
 [TLS certificate checks](#tls-certificate-checks)).
 `--help` lists the rest. Exit status: 0 success, 1 could not connect or no answer, 2 bad option

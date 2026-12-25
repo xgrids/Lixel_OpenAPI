@@ -10,7 +10,7 @@ The heartbeat payload is a JSON string and can be used for device discovery. Exa
      "OpenapiLicenseText":"Authorized"}
 Features, OpenapiLicenseState and OpenapiLicenseText are sent by firmware that supports OpenAPI
 authorization; OpenapiLicenseState is none, active or expired and is left out while the device
-cannot read it. A heartbeat without Features comes from a device on the earlier key-based scheme.
+cannot read it. A heartbeat without Features comes from legacy 1.x firmware outside the V2.x support scope.
 """
 
 from _common import build_arg_parser, dump, non_negative_seconds, run_subscribe

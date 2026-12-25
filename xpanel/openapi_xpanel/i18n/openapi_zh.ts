@@ -60,12 +60,12 @@
         <translation>密码</translation>
     </message>
     <message>
-        <source>OpenAPI Key (optional)</source>
-        <translation>OpenAPI Key（可选）</translation>
+        <source>OpenAPI Key (1.x only)</source>
+        <translation>OpenAPI Key（仅 1.x）</translation>
     </message>
     <message>
-        <source>Leave empty for a device that holds an active OpenAPI authorization. Needed for a device on the earlier key-based scheme, and for a device whose authorization is missing or used up.</source>
-        <translation>已获得 OpenAPI 授权的设备无需填写。早期 Key 方案的设备，以及授权缺失或已用完的设备需要填写。</translation>
+        <source>Leave empty for a new V2.x integration. Use only while migrating an existing 1.x program that already has a legacy OpenAPI Key.</source>
+        <translation>V2.x 新项目留空。仅迁移已经持有旧版 OpenAPI Key 的 1.x 程序时使用。</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -266,8 +266,8 @@
         <translation>设备广播心跳，负载为 JSON 字符串（非 protobuf），包含 DeviceSN / Timestamp / ProtocolVersion；支持 OpenAPI 授权的固件还包含 Features / OpenapiLicenseState / OpenapiLicenseText。可用于设备发现。</translation>
     </message>
     <message>
-        <source>Payload is JSON text, e.g. {&quot;DeviceSN&quot;:&quot;A256A60000&quot;,&quot;Timestamp&quot;:1697703246.5,&quot;ProtocolVersion&quot;:&quot;3.0.0&quot;,&quot;Features&quot;:[&quot;openapi_license&quot;],&quot;OpenapiLicenseState&quot;:&quot;active&quot;,&quot;OpenapiLicenseText&quot;:&quot;Authorized&quot;}. OpenapiLicenseState is none, active or expired and is left out while the device cannot read it. A heartbeat without Features comes from a device on the earlier key-based scheme.</source>
-        <translation>负载为 JSON 文本，例如 {&quot;DeviceSN&quot;:&quot;A256A60000&quot;,&quot;Timestamp&quot;:1697703246.5,&quot;ProtocolVersion&quot;:&quot;3.0.0&quot;,&quot;Features&quot;:[&quot;openapi_license&quot;],&quot;OpenapiLicenseState&quot;:&quot;active&quot;,&quot;OpenapiLicenseText&quot;:&quot;Authorized&quot;}。OpenapiLicenseState 为 none、active 或 expired，设备暂时读不到授权状态时省略该字段。心跳没有 Features，就是早期 Key 方案的设备。</translation>
+        <source>Payload is JSON text, e.g. {&quot;DeviceSN&quot;:&quot;A256A60000&quot;,&quot;Timestamp&quot;:1697703246.5,&quot;ProtocolVersion&quot;:&quot;3.0.0&quot;,&quot;Features&quot;:[&quot;openapi_license&quot;],&quot;OpenapiLicenseState&quot;:&quot;active&quot;,&quot;OpenapiLicenseText&quot;:&quot;Authorized&quot;}. OpenapiLicenseState is none, active or expired and is left out while the device cannot read it. A heartbeat without Features comes from legacy 1.x firmware outside the V2.x support scope.</source>
+        <translation>负载为 JSON 文本，例如 {&quot;DeviceSN&quot;:&quot;A256A60000&quot;,&quot;Timestamp&quot;:1697703246.5,&quot;ProtocolVersion&quot;:&quot;3.0.0&quot;,&quot;Features&quot;:[&quot;openapi_license&quot;],&quot;OpenapiLicenseState&quot;:&quot;active&quot;,&quot;OpenapiLicenseText&quot;:&quot;Authorized&quot;}。OpenapiLicenseState 为 none、active 或 expired，设备暂时读不到授权状态时省略该字段。心跳没有 Features，表示设备使用 1.x 旧版 Key 方案，不属于 V2.x 支持范围。</translation>
     </message>
     <message>
         <source>Device status report</source>
@@ -450,8 +450,8 @@
         <translation>设置 RTK 类型、卫星系统、注册码、控制模式等。</translation>
     </message>
     <message>
-        <source>rtk_register_code / rtk_control_mode apply to the L2PS1 model only.</source>
-        <translation>rtk_register_code / rtk_control_mode 仅 L2PS1 机型适用。</translation>
+        <source>rtk_register_code / rtk_control_mode are legacy L2PS1 fields and are unsupported by the V2.x supported models.</source>
+        <translation>rtk_register_code / rtk_control_mode 是历史 L2PS1 字段，V2.x 当前支持机型不使用。</translation>
     </message>
 </context>
 <context>
